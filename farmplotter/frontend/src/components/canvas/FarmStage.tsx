@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type Konva from "konva";
 import { Layer, Line, Stage, Transformer } from "react-konva";
-import { Maximize2, Minus, Plus } from "lucide-react";
+import {
+  Calculator,
+  Lock,
+  Maximize2,
+  Minus,
+  Plus,
+  Sprout,
+  Unlock,
+  X,
+} from "lucide-react";
 import { getEffectiveDefaultTile, useFarmStore } from "../../store/useFarmStore";
 import { computeSubdivision, hasTileOverlap, toMeters } from "../../utils/geometry";
 import { EdgeAddHandles } from "./EdgeAddHandles";
@@ -38,11 +47,14 @@ export function FarmStage({ stageRef, mobileSheetOpen = false }: FarmStageProps)
   const walkwayGap_m = useFarmStore((s) => s.walkwayGap_m);
   const fitRequest = useFarmStore((s) => s.fitRequest);
   const zoomRequest = useFarmStore((s) => s.zoomRequest);
+  const fieldMode = useFarmStore((s) => s.fieldMode);
 
   const selectTile = useFarmStore((s) => s.selectTile);
   const updateTile = useFarmStore((s) => s.updateTile);
   const addTileOnEdge = useFarmStore((s) => s.addTileOnEdge);
   const setSnapEnabled = useFarmStore((s) => s.setSnapEnabled);
+  const setFieldMode = useFarmStore((s) => s.setFieldMode);
+  const setCalculatorsModalOpen = useFarmStore((s) => s.setCalculatorsModalOpen);
 
   const visibleTiles = useMemo(() => {
     if (viewFilter === "all") return farm.tiles;
@@ -72,18 +84,18 @@ export function FarmStage({ stageRef, mobileSheetOpen = false }: FarmStageProps)
     return () => ro.disconnect();
   }, []);
 
-  // Attach Transformer to selected node
+  // Attach Transformer to selected node (disabled in glove-friendly Field Mode)
   useEffect(() => {
     const tr = transformerRef.current;
     if (!tr) return;
     const node = selectedTileId ? nodeMapRef.current.get(selectedTileId) : null;
-    if (node && visibleTiles.some((t) => t.id === selectedTileId)) {
+    if (!fieldMode && node && visibleTiles.some((t) => t.id === selectedTileId)) {
       tr.nodes([node]);
     } else {
       tr.nodes([]);
     }
     tr.getLayer()?.batchDraw();
-  }, [selectedTileId, visibleTiles]);
+  }, [selectedTileId, visibleTiles, fieldMode]);
 
   const fitToFarm = useCallback(() => {
     if (visibleTiles.length === 0) {
@@ -356,6 +368,7 @@ export function FarmStage({ stageRef, mobileSheetOpen = false }: FarmStageProps)
               isSelected={tile.id === selectedTileId}
               isOverlapping={hasTileOverlap(tile, farm.tiles)}
               snapStep_m={snapStep_m}
+              locked={fieldMode}
               onSelect={() => selectTile(tile.id)}
               onUpdateGeometry={updateTile}
               registerNode={registerNode}
@@ -377,7 +390,7 @@ export function FarmStage({ stageRef, mobileSheetOpen = false }: FarmStageProps)
             }
           />
 
-          {selectedTile && (
+          {selectedTile && !fieldMode && (
             <EdgeAddHandles
               tile={selectedTile}
               defaultWidth_m={defaultTile.width_m}
@@ -467,6 +480,99 @@ export function FarmStage({ stageRef, mobileSheetOpen = false }: FarmStageProps)
             {visibleTiles.length} Bed{visibleTiles.length === 1 ? "" : "s"} •{" "}
             {totalPlants} Plants
           </span>
+        </div>
+      )}
+
+      {/* Field Mode Lock Indicator */}
+      {fieldMode && (
+        <div className="absolute top-2.5 left-2.5 z-20 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#B45309] text-white text-xs font-semibold shadow-sm">
+          <Lock className="w-3.5 h-3.5" />
+          <span>Field Mode Locked</span>
+          <button
+            type="button"
+            onClick={() => setFieldMode(false)}
+            className="ml-1 px-2 py-0.5 rounded-full bg-white/20 hover:bg-white/30 text-[11px] cursor-pointer"
+          >
+            Unlock
+          </button>
+        </div>
+      )}
+
+      {/* Glove-Friendly Single-Handed Field Action Sheet */}
+      {fieldMode && selectedTile && !mobileSheetOpen && (
+        <div
+          role="region"
+          aria-label="Field Mode Quick Actions"
+          className="absolute bottom-14 sm:bottom-4 left-2 right-2 sm:left-auto sm:right-4 sm:w-80 z-30 bg-white/98 backdrop-blur border-2 border-[#1F7A4C] rounded-2xl shadow-xl p-3 flex flex-col gap-2"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-sm font-bold text-[#14261C] truncate">
+                {selectedTile.style.label}
+              </div>
+              <div className="text-xs text-[#4A6355]">
+                {computeSubdivision(selectedTile).cellCount} plants •{" "}
+                <span className="uppercase font-semibold">
+                  {selectedTile.status}
+                </span>
+                {selectedTile.plantedAt ? ` • Planted ${selectedTile.plantedAt}` : ""}
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-label="Deselect bed"
+              onClick={() => selectTile(null)}
+              className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl text-[#4A6355] hover:bg-[#ECF7F0] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                updateTile(selectedTile.id, {
+                  status: selectedTile.status === "active" ? "planned" : "active",
+                })
+              }
+              className="min-h-[48px] px-3 py-2 rounded-xl text-xs font-bold border border-[#D1E7D8] bg-[#F7FAF8] hover:bg-[#ECF7F0] text-[#14261C] cursor-pointer"
+            >
+              {selectedTile.status === "active" ? "Move to Planned" : "Mark Active"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                updateTile(selectedTile.id, {
+                  status: "active",
+                  plantedAt: new Date().toISOString().slice(0, 10),
+                })
+              }
+              className="min-h-[48px] px-3 py-2 rounded-xl text-xs font-bold bg-[#1F7A4C] hover:bg-[#17603B] text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Sprout className="w-4 h-4" />
+              Planted Today
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCalculatorsModalOpen(true)}
+              className="min-h-[48px] px-3 py-2 rounded-xl text-xs font-bold border border-[#B8DEC6] bg-[#ECF7F0] hover:bg-[#DDF2E5] text-[#1F7A4C] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Calculator className="w-4 h-4" />
+              Soil &amp; Drip Calc
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFieldMode(false)}
+              className="min-h-[48px] px-3 py-2 rounded-xl text-xs font-bold border border-[#FCD34D] bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#92400E] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Unlock className="w-4 h-4" />
+              Unlock Canvas
+            </button>
+          </div>
         </div>
       )}
     </main>

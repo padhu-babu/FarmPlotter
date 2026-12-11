@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 LengthUnit = Literal["m", "cm", "ft", "in"]
 TileStatus = Literal["active", "planned"]
 SubdivisionMode = Literal["grid_count", "center_gap"]
+SpacingPattern = Literal["square", "hex_horizontal", "hex_vertical", "hex_auto_best"]
 EdgeMarginMode = Literal["half_gap", "custom"]
 CropCategory = Literal["vegetable", "fruit", "herb", "structure"]
 
@@ -29,6 +30,7 @@ class CenterGapConfig(BaseModel):
     edgeMarginMode: EdgeMarginMode = "half_gap"
     customMargin_m: float = Field(default=0.0, ge=0.0, le=50.0)
     centerRemainder: bool = True
+    pattern: SpacingPattern = "square"
 
 
 class SubdivisionConfig(BaseModel):

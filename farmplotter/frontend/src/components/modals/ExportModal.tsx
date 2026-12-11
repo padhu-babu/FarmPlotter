@@ -25,6 +25,7 @@ export function ExportModal({ stageRef }: ExportModalProps) {
   const [showDimensions, setShowDimensions] = useState(true);
   const [showPlanned, setShowPlanned] = useState(true);
   const [showLegend, setShowLegend] = useState(true);
+  const [hideLabels, setHideLabels] = useState(false);
 
   const previewSvg = useMemo(
     () =>
@@ -35,8 +36,18 @@ export function ExportModal({ stageRef }: ExportModalProps) {
         showDimensions,
         showPlanned,
         showLegend,
+        showLabels: !hideLabels,
       }),
-    [farm, paperSize, orientation, showCells, showDimensions, showPlanned, showLegend]
+    [
+      farm,
+      paperSize,
+      orientation,
+      showCells,
+      showDimensions,
+      showPlanned,
+      showLegend,
+      hideLabels,
+    ]
   );
 
   if (!open) return null;
@@ -77,6 +88,7 @@ export function ExportModal({ stageRef }: ExportModalProps) {
         showDimensions,
         showPlanned,
         showTable: showLegend,
+        showLabels: !hideLabels,
       });
       return;
     }
@@ -244,6 +256,11 @@ export function ExportModal({ stageRef }: ExportModalProps) {
                   { label: "Dimension Callouts", value: showDimensions, set: setShowDimensions },
                   { label: "Include Planned Beds", value: showPlanned, set: setShowPlanned },
                   { label: "Crop Legend & Schedule Table", value: showLegend, set: setShowLegend },
+                  {
+                    label: "Hide Bed Labels & Varieties",
+                    value: hideLabels,
+                    set: setHideLabels,
+                  },
                 ].map((opt) => (
                   <label
                     key={opt.label}

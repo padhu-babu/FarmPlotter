@@ -225,4 +225,27 @@ describe("buildFarmPDFDoc", () => {
       mushroomTile?.cells.every((c) => c.cellIconSize !== null && c.cellIconSize >= 1.3)
     ).toBe(true);
   });
+
+  it("exports hexagonal bed cells to PDF without errors", async () => {
+    const hexFarm: FarmDocument = {
+      ...testFarm,
+      tiles: [
+        {
+          ...testFarm.tiles[0],
+          subdivision: {
+            ...testFarm.tiles[0].subdivision,
+            mode: "center_gap",
+            centerGap: {
+              ...testFarm.tiles[0].subdivision.centerGap,
+              pattern: "hex_vertical",
+            },
+          },
+        },
+      ],
+    };
+    const doc = await buildFarmPDFDoc(hexFarm, { showCells: true });
+    expect(doc.getNumberOfPages()).toBe(2);
+    const rawPdf = doc.output();
+    expect(rawPdf).toContain("h\nS");
+  });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   computeSubdivision,
   fromMeters,
+  getHexVertices,
   rectsOverlap,
   snapTileToEdge,
   toMeters,
@@ -129,5 +130,93 @@ describe("edge snapping & overlap", () => {
     const a = makeTile({ x_m: 0, y_m: 0, width_m: 3, height_m: 2 });
     const b = makeTile({ id: "t2", x_m: 2.5, y_m: 1, width_m: 3, height_m: 2 });
     expect(rectsOverlap(a, b)).toBe(true);
+  });
+});
+
+describe("hexagonal & auto-best spacing", () => {
+  const makeHexTile = (wFt: number, hFt: number, sFt: number, pattern: "square" | "hex_horizontal" | "hex_vertical" | "hex_auto_best") =>
+    makeTile({
+      width_m: toMeters(wFt, "ft"),
+      height_m: toMeters(hFt, "ft"),
+      subdivision: {
+        mode: "center_gap",
+        gridCount: { rows: 1, cols: 1 },
+        centerGap: {
+          gapX_m: toMeters(sFt, "ft"),
+          gapY_m: toMeters(sFt, "ft"),
+          displayUnit: "ft",
+          edgeMarginMode: "half_gap",
+          customMargin_m: 0,
+          centerRemainder: true,
+          pattern,
+        },
+      },
+    });
+
+  it("keeps Square on 10x4 ft @ 1.0 ft when Square beats Hex", () => {
+    const res = computeSubdivision(makeHexTile(10, 4, 1.0, "hex_auto_best"));
+    expect(res.cellCount).toBe(40);
+    expect(res.spacingComparison?.squareCount).toBe(40);
+    expect(res.spacingComparison?.chosenPattern).toBe("square");
+    expect(res.cells.every((c) => !c.isHex)).toBe(true);
+  });
+
+  it("keeps Square on 8x4 ft @ 1.0 ft tie", () => {
+    const res = computeSubdivision(makeHexTile(8, 4, 1.0, "hex_auto_best"));
+    expect(res.cellCount).toBe(32);
+    expect(res.spacingComparison?.chosenPattern).toBe("square");
+  });
+
+  it("selects Hex-H on 10x4 ft @ 0.75 ft (75 vs 65, +15.4%)", () => {
+    const res = computeSubdivision(makeHexTile(10, 4, 0.75, "hex_auto_best"));
+    expect(res.cellCount).toBe(75);
+    expect(res.spacingComparison?.squareCount).toBe(65);
+    expect(res.spacingComparison?.hexHorizontalCount).toBe(75);
+    expect(res.spacingComparison?.chosenPattern).toBe("hex_horizontal");
+    expect(res.spacingComparison?.gainPct).toBeCloseTo(15.38, 1);
+    expect(res.cells.every((c) => c.isHex)).toBe(true);
+  });
+
+  it("selects Hex-H on 10x4 ft @ 0.5 ft (176 vs 160, +10%)", () => {
+    const res = computeSubdivision(makeHexTile(10, 4, 0.5, "hex_auto_best"));
+    expect(res.cellCount).toBe(176);
+    expect(res.spacingComparison?.squareCount).toBe(160);
+    expect(res.spacingComparison?.chosenPattern).toBe("hex_horizontal");
+    expect(res.spacingComparison?.gainPct).toBeCloseTo(10.0, 1);
+  });
+
+  it("selects Hex-V on 50x2.5 ft @ 0.5 ft (518 vs 500, +3.6%)", () => {
+    const res = computeSubdivision(makeHexTile(50, 2.5, 0.5, "hex_auto_best"));
+    expect(res.cellCount).toBe(518);
+    expect(res.spacingComparison?.squareCount).toBe(500);
+    expect(res.spacingComparison?.hexVerticalCount).toBe(518);
+    expect(res.spacingComparison?.chosenPattern).toBe("hex_vertical");
+    expect(res.spacingComparison?.gainPct).toBeCloseTo(3.6, 1);
+    expect(res.cells.every((c) => c.isHex)).toBe(true);
+  });
+
+  it("maintains minimum center-to-center distance >= S in explicit hex layouts", () => {
+    const spacing_m = toMeters(1.0, "ft");
+    const res = computeSubdivision(makeHexTile(6, 4, 1.0, "hex_horizontal"));
+    for (let i = 0; i < res.cells.length; i++) {
+      for (let j = i + 1; j < res.cells.length; j++) {
+        const dx = res.cells[i].cx_m - res.cells[j].cx_m;
+        const dy = res.cells[i].cy_m - res.cells[j].cy_m;
+        const dist = Math.hypot(dx, dy);
+        expect(dist + 1e-6).toBeGreaterThanOrEqual(spacing_m);
+      }
+    }
+  });
+
+  it("generates pointy-top and flat-top 6-vertex hexagon coordinates", () => {
+    const pointy = getHexVertices(10, 10, 5, "pointy");
+    expect(pointy).toHaveLength(6);
+    expect(pointy[0].x).toBeCloseTo(10, 6);
+    expect(pointy[0].y).toBeCloseTo(5, 6); // top vertex
+
+    const flat = getHexVertices(10, 10, 5, "flat");
+    expect(flat).toHaveLength(6);
+    expect(flat[0].x).toBeCloseTo(15, 6); // right vertex
+    expect(flat[0].y).toBeCloseTo(10, 6);
   });
 });

@@ -3,9 +3,9 @@
   "schemaVersion": "1.0.0",
   "name": "Testing",
   "defaultUnit": "ft",
-  "revision": 225,
+  "revision": 315,
   "createdAt": "2026-12-11T04:27:47.447Z",
-  "updatedAt": "2026-12-11T08:58:47.535663+00:00",
+  "updatedAt": "2026-12-11T17:25:00.922514+00:00",
   "tiles": [
     {
       "id": "bed-tomatoes",
@@ -20,7 +20,7 @@
       "expectedHarvestAt": null,
       "notes": null,
       "subdivision": {
-        "mode": "center_gap",
+        "mode": "grid_count",
         "gridCount": {
           "rows": 2,
           "cols": 5
@@ -111,7 +111,7 @@
         }
       },
       "style": {
-        "fillColor": "#caded2",
+        "fillColor": "#5b6b61",
         "borderColor": "#0e1311",
         "label": "Mushroom",
         "variety": null,
@@ -230,6 +230,82 @@
         "label": "Watermelon",
         "variety": "Seeded",
         "iconId": "openmoji:watermelon",
+        "labelFontSize": "md",
+        "showCellIcons": true,
+        "showDimensions": true
+      }
+    },
+    {
+      "id": "tile_mxiwy2e5_ytv8",
+      "x_m": 14.6304,
+      "y_m": -2.1336,
+      "width_m": 6.5532,
+      "height_m": 3.6576,
+      "displayUnit": "ft",
+      "status": "active",
+      "cropPresetId": null,
+      "plantedAt": "2026-12-11",
+      "expectedHarvestAt": null,
+      "notes": null,
+      "subdivision": {
+        "mode": "center_gap",
+        "gridCount": {
+          "rows": 2,
+          "cols": 4
+        },
+        "centerGap": {
+          "gapX_m": 0.6096,
+          "gapY_m": 0.6096,
+          "displayUnit": "ft",
+          "edgeMarginMode": "half_gap",
+          "customMargin_m": 0.030480000000000004,
+          "centerRemainder": true
+        }
+      },
+      "style": {
+        "fillColor": "#ECF7F0",
+        "borderColor": "#4CAF7D",
+        "label": "green chilly",
+        "variety": null,
+        "iconId": "openmoji:hot-pepper",
+        "labelFontSize": "md",
+        "showCellIcons": true,
+        "showDimensions": true
+      }
+    },
+    {
+      "id": "tile_mxiz9agm_66oe",
+      "x_m": 21.1836,
+      "y_m": -0.9144,
+      "width_m": 3.048,
+      "height_m": 1.2192,
+      "displayUnit": "ft",
+      "status": "planned",
+      "cropPresetId": null,
+      "plantedAt": null,
+      "expectedHarvestAt": null,
+      "notes": null,
+      "subdivision": {
+        "mode": "center_gap",
+        "gridCount": {
+          "rows": 2,
+          "cols": 4
+        },
+        "centerGap": {
+          "gapX_m": 0.45720000000000005,
+          "gapY_m": 0.45720000000000005,
+          "displayUnit": "ft",
+          "edgeMarginMode": "half_gap",
+          "customMargin_m": 0.0,
+          "centerRemainder": true
+        }
+      },
+      "style": {
+        "fillColor": "#ECF7F0",
+        "borderColor": "#4CAF7D",
+        "label": "New Plot",
+        "variety": null,
+        "iconId": "openmoji:seedling",
         "labelFontSize": "md",
         "showCellIcons": true,
         "showDimensions": true

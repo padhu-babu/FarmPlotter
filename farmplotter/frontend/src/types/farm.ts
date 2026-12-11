@@ -3,6 +3,11 @@ export type TileStatus = "active" | "planned";
 export type EdgeDirection = "north" | "south" | "east" | "west";
 export type EdgeAlignment = "start" | "center" | "end";
 export type SubdivisionMode = "grid_count" | "center_gap";
+export type SpacingPattern =
+  | "square"
+  | "hex_horizontal"
+  | "hex_vertical"
+  | "hex_auto_best";
 export type EdgeMarginMode = "half_gap" | "custom";
 export type ViewFilter = "all" | "active" | "planned";
 
@@ -18,6 +23,7 @@ export interface CenterGapConfig {
   edgeMarginMode: EdgeMarginMode;
   customMargin_m: number;
   centerRemainder: boolean;
+  pattern?: SpacingPattern;
 }
 
 export interface SubdivisionConfig {

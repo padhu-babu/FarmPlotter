@@ -1,20 +1,9 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { HexColorPicker } from "react-colorful";
-import { Search } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useFarmStore } from "../../store/useFarmStore";
-import {
-  CROP_ICON_CATALOG,
-  getCropIconDataUri,
-  type CropIconEntry,
-} from "../../utils/cropIcons";
-
-const CATEGORIES: { id: "all" | CropIconEntry["category"]; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "vegetable", label: "Vegetables" },
-  { id: "fruit", label: "Fruits" },
-  { id: "herb", label: "Herbs" },
-  { id: "structure", label: "Structures" },
-];
+import { CROP_CATALOG, findCatalogLabelForTile } from "../../data/cropCatalog";
+import { getCropIconDataUri } from "../../utils/cropIcons";
 
 const BOTANICAL_SWATCHES = [
   { name: "Leaf Green", border: "#1F7A4C", fill: "#ECF7F0" },
@@ -33,30 +22,23 @@ export function CropStudioSidebar({ mobileDrawer = false }: { mobileDrawer?: boo
   const selectedTileId = useFarmStore((s) => s.selectedTileId);
   const tiles = useFarmStore((s) => s.farm.tiles);
   const updateTileStyle = useFarmStore((s) => s.updateTileStyle);
+  const recentIconIds = useFarmStore((s) => s.recentIconIds);
+  const setCropCatalogModalOpen = useFarmStore((s) => s.setCropCatalogModalOpen);
 
   const selectedTile = tiles.find((t) => t.id === selectedTileId) ?? null;
 
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<"all" | CropIconEntry["category"]>("all");
   const [colorTarget, setColorTarget] = useState<"border" | "fill">("border");
-
-  const filteredIcons = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return CROP_ICON_CATALOG.filter((entry) => {
-      if (category !== "all" && entry.category !== category) return false;
-      if (!q) return true;
-      return (
-        entry.label.toLowerCase().includes(q) ||
-        entry.keywords.some((k) => k.toLowerCase().includes(q))
-      );
-    });
-  }, [query, category]);
 
   const activeColor = selectedTile
     ? colorTarget === "border"
       ? selectedTile.style.borderColor
       : selectedTile.style.fillColor
     : "#1F7A4C";
+
+  const activeCropLabel = findCatalogLabelForTile(
+    selectedTile?.style.iconId,
+    selectedTile?.style.label
+  );
 
   return (
     <aside
@@ -80,68 +62,74 @@ export function CropStudioSidebar({ mobileDrawer = false }: { mobileDrawer?: boo
         </div>
       )}
 
-      {/* Icon Tray */}
+      {/* Crop & Icon Picker (Option A: Compact Card + Recents + Catalog Modal) */}
       <section className="flex flex-col gap-2">
-        <div className="relative">
-          <Search className="w-3.5 h-3.5 text-[#4A6355] absolute left-2.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search tomato, mango, basil..."
-            aria-label="Search crop icons"
-            className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C] placeholder:text-[#4A6355]/70 focus:outline-none focus:border-[#1F7A4C]"
-          />
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-[#14261C]">Crop &amp; Icon</span>
+          <span className="text-[10px] font-medium text-[#4A6355]">
+            {CROP_CATALOG.length.toLocaleString()} crops
+          </span>
         </div>
 
-        <div className="flex flex-wrap gap-1">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => setCategory(cat.id)}
-              className={`px-2 py-0.5 text-[11px] rounded-md font-medium cursor-pointer ${
-                category === cat.id
-                  ? "bg-[#ECF7F0] text-[#1F7A4C] border border-[#1F7A4C]/30"
-                  : "text-[#4A6355] hover:bg-white"
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
-
-        <div
-          className={`grid gap-1.5 overflow-y-auto pr-0.5 ${
-            mobileDrawer ? "grid-cols-6 max-h-32" : "grid-cols-5 max-h-48"
-          }`}
+        <button
+          type="button"
+          disabled={!selectedTile}
+          onClick={() => setCropCatalogModalOpen(true)}
+          aria-label="Browse Crop and Structure Catalog"
+          className="w-full px-2.5 py-2 rounded-xl bg-white border border-[#D1E7D8] hover:border-[#1F7A4C] flex items-center justify-between gap-2 text-left transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none shadow-xs"
         >
-          {filteredIcons.map((item) => {
-            const isSelected = selectedTile?.style.iconId === item.iconId;
-            return (
-              <button
-                key={item.iconId}
-                type="button"
-                disabled={!selectedTile}
-                title={item.label}
-                onClick={() =>
-                  selectedTile &&
-                  updateTileStyle(selectedTile.id, { iconId: item.iconId })
-                }
-                className={`h-11 rounded-lg border flex flex-col items-center justify-center p-1 transition-all cursor-pointer disabled:opacity-50 ${
-                  isSelected
-                    ? "bg-[#ECF7F0] border-2 border-[#1F7A4C]"
-                    : "bg-white border-[#D1E7D8] hover:border-[#2E9E63]"
-                }`}
-              >
-                <img
-                  src={getCropIconDataUri(item.iconId)}
-                  alt={item.label}
-                  className="w-6 h-6"
-                />
-              </button>
-            );
-          })}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-[#ECF7F0] border border-[#D1E7D8] flex items-center justify-center shrink-0">
+              <img
+                src={getCropIconDataUri(selectedTile?.style.iconId)}
+                alt={activeCropLabel}
+                className="w-5 h-5"
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#14261C] truncate">
+                {activeCropLabel}
+              </div>
+              <div className="text-[10px] text-[#1F7A4C] font-medium">
+                Browse {CROP_CATALOG.length.toLocaleString()} crops &amp; structures
+              </div>
+            </div>
+          </div>
+          <ChevronDown className="w-4 h-4 text-[#4A6355] shrink-0" />
+        </button>
+
+        <div>
+          <span className="block text-[10px] font-medium text-[#4A6355] mb-1">
+            Recent Icons
+          </span>
+          <div className="grid grid-cols-6 gap-1.5">
+            {recentIconIds.map((iconId) => {
+              const isSelected = selectedTile?.style.iconId === iconId;
+              return (
+                <button
+                  key={iconId}
+                  type="button"
+                  disabled={!selectedTile}
+                  title={findCatalogLabelForTile(iconId)}
+                  onClick={() =>
+                    selectedTile &&
+                    updateTileStyle(selectedTile.id, { iconId })
+                  }
+                  className={`h-9 rounded-full border flex items-center justify-center transition-all cursor-pointer disabled:opacity-45 ${
+                    isSelected
+                      ? "bg-[#ECF7F0] border-2 border-[#1F7A4C]"
+                      : "bg-white border-[#D1E7D8] hover:border-[#2E9E63]"
+                  }`}
+                >
+                  <img
+                    src={getCropIconDataUri(iconId)}
+                    alt={iconId}
+                    className="w-5 h-5"
+                  />
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
 

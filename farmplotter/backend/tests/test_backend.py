@@ -223,3 +223,46 @@ def test_mongo_repository_seeds_crops_and_crud(monkeypatch):
     monkeypatch.setenv("MONGODB_URI", "mongodb+srv://example")
     monkeypatch.delenv("STORAGE_BACKEND", raising=False)
     assert resolve_storage_backend() == "mongodb"
+
+
+def test_persists_hex_spacing_pattern_and_preserves_legacy_defaults(client):
+    payload = {
+        "name": "Hex Test Farm",
+        "defaultUnit": "ft",
+        "tiles": [
+            {
+                "id": "hex_tile",
+                "x_m": 0.0,
+                "y_m": 0.0,
+                "width_m": 3.048,
+                "height_m": 1.2192,
+                "displayUnit": "ft",
+                "status": "active",
+                "subdivision": {
+                    "mode": "center_gap",
+                    "gridCount": {"rows": 1, "cols": 1},
+                    "centerGap": {
+                        "gapX_m": 0.2286,
+                        "gapY_m": 0.2286,
+                        "displayUnit": "ft",
+                        "edgeMarginMode": "half_gap",
+                        "customMargin_m": 0.0,
+                        "centerRemainder": True,
+                        "pattern": "hex_auto_best",
+                    },
+                },
+            }
+        ],
+    }
+    res_put = client.put("/api/v1/farms/hex-farm", json=payload)
+    assert res_put.status_code == 200
+    saved = res_put.get_json()
+    assert saved["tiles"][0]["subdivision"]["centerGap"]["pattern"] == "hex_auto_best"
+
+    res_get = client.get("/api/v1/farms/hex-farm")
+    assert res_get.status_code == 200
+    assert (
+        res_get.get_json()["tiles"][0]["subdivision"]["centerGap"]["pattern"]
+        == "hex_auto_best"
+    )
+

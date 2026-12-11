@@ -2,6 +2,7 @@ import {
   computeSubdivision,
   formatArea,
   formatDimension,
+  type HexOrientation,
 } from "./geometry";
 import type { FarmDocument, Tile, TileStatus } from "../types/farm";
 
@@ -12,6 +13,7 @@ export interface BlueprintExportOptions {
   showDimensions?: boolean;
   showPlanned?: boolean;
   showLegend?: boolean;
+  showLabels?: boolean;
 }
 
 export interface CropLegendRow {
@@ -34,6 +36,9 @@ export interface BlueprintCellLayout {
   cy: number;
   dotR: number;
   cellIconSize: number | null;
+  isHex?: boolean;
+  hexOrientation?: HexOrientation;
+  hexRadius: number | null;
 }
 
 export interface BlueprintTileLayout {
@@ -141,6 +146,7 @@ export function computeBlueprintLayout(
   const showDimensions = options.showDimensions ?? true;
   const showPlanned = options.showPlanned ?? true;
   const showLegend = options.showLegend ?? true;
+  const showLabels = options.showLabels ?? true;
 
   const baseW = paper === "a4" ? 297 : 279.4;
   const baseH = paper === "a4" ? 210 : 215.9;
@@ -252,11 +258,25 @@ export function computeBlueprintLayout(
             tile.style.showCellIcons && !cellLimitReached && minCellDim >= 1.8
               ? Math.min(6.2, Math.max(1.3, minCellDim * 0.7))
               : null;
-          return { rx, ry, rw, rh, cx, cy, dotR, cellIconSize };
+          const hexRadius =
+            c.isHex && c.hexRadius_m ? c.hexRadius_m * mmPerM : null;
+          return {
+            rx,
+            ry,
+            rw,
+            rh,
+            cx,
+            cy,
+            dotR,
+            cellIconSize,
+            isHex: c.isHex,
+            hexOrientation: c.hexOrientation,
+            hexRadius,
+          };
         })
       : [];
 
-    const showHeader = tile.style.showHeader !== false;
+    const showHeader = showLabels && tile.style.showHeader !== false;
     const iconSize = Math.min(4.2, Math.max(2.4, Math.min(tw, th) * 0.22));
     const showIcon = showHeader && tw >= 10 && th >= 8;
     const labelFontSize = Math.min(3.2, Math.max(1.8, tw * 0.09));

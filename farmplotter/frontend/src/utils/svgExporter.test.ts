@@ -121,4 +121,36 @@ describe("farmLayoutToSVG", () => {
     expect(svg).not.toContain("Roma Tomatoes");
     expect(svg).not.toContain("<use ");
   });
+
+  it("renders hexagon polygons instead of squares when centerGap pattern is hex", () => {
+    const hexFarm: FarmDocument = {
+      ...sampleFarm,
+      tiles: [
+        {
+          ...sampleFarm.tiles[0],
+          subdivision: {
+            ...sampleFarm.tiles[0].subdivision,
+            mode: "center_gap",
+            centerGap: {
+              ...sampleFarm.tiles[0].subdivision.centerGap,
+              pattern: "hex_horizontal",
+            },
+          },
+        },
+      ],
+    };
+    const svg = farmLayoutToSVG(hexFarm, { showCells: true });
+    expect(svg).toContain("<polygon points=");
+  });
+
+  it("hides bed titles and header icons when showLabels is false", () => {
+    const svg = farmLayoutToSVG(sampleFarm, {
+      showCells: false,
+      showLegend: false,
+      showLabels: false,
+    });
+    expect(svg).not.toContain("Roma Tomatoes");
+    expect(svg).not.toContain("Sweet Basil");
+    expect(svg).not.toContain("<use ");
+  });
 });

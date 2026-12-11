@@ -6,6 +6,7 @@ import {
   type BlueprintExportOptions,
 } from "./blueprintLayout";
 import { getCropIconDataUri } from "./cropIcons";
+import { getHexVertices } from "./geometry";
 import type { FarmDocument } from "../types/farm";
 
 export interface PdfExportOptions extends BlueprintExportOptions {
@@ -229,7 +230,23 @@ export async function buildFarmPDFDoc(
       for (const c of tile.cells) {
         doc.setDrawColor(...cellStrokeRgb);
         doc.setLineWidth(0.2);
-        doc.rect(c.rx, c.ry, c.rw, c.rh, "S");
+        if (c.isHex) {
+          const pts = getHexVertices(
+            c.cx,
+            c.cy,
+            Math.max(0.4, c.hexRadius ?? Math.min(c.rw, c.rh) * 0.48),
+            c.hexOrientation ?? "pointy"
+          );
+          const deltas: number[][] = [];
+          for (let i = 1; i < pts.length; i++) {
+            deltas.push([pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y]);
+          }
+          setDash(doc, [0.8, 0.8]);
+          doc.lines(deltas, pts[0].x, pts[0].y, [1, 1], "S", true);
+          setDash(doc, []);
+        } else {
+          doc.rect(c.rx, c.ry, c.rw, c.rh, "S");
+        }
 
         if (c.cellIconSize !== null && cellIconPng) {
           doc.addImage(

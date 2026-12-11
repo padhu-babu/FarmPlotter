@@ -1,13 +1,16 @@
 import {
   ArrowLeft,
+  Calculator,
   CheckCircle2,
   CloudOff,
   HelpCircle,
   Loader2,
+  Lock,
   Plus,
   Printer,
   Redo2,
   Save,
+  ShieldCheck,
   SlidersHorizontal,
   Sprout,
   Undo2,
@@ -36,6 +39,9 @@ export function TopCommandBar() {
   const addNewTile = useFarmStore((s) => s.addNewTile);
   const setExportModalOpen = useFarmStore((s) => s.setExportModalOpen);
   const setDefaultTileModalOpen = useFarmStore((s) => s.setDefaultTileModalOpen);
+  const setCalculatorsModalOpen = useFarmStore((s) => s.setCalculatorsModalOpen);
+  const fieldMode = useFarmStore((s) => s.fieldMode);
+  const setFieldMode = useFarmStore((s) => s.setFieldMode);
   const setTourOpen = useFarmStore((s) => s.setTourOpen);
   const saveNow = useFarmStore((s) => s.saveNow);
   const undo = useFarmStore((s) => s.undo);
@@ -143,9 +149,41 @@ export function TopCommandBar() {
 
       <button
         type="button"
+        onClick={() => setCalculatorsModalOpen(true)}
+        title="Soil, Mulch & Drip Irrigation Calculators"
+        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#1F7A4C] bg-[#ECF7F0] border border-[#B8DEC6] hover:bg-[#DDF2E5] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+      >
+        <Calculator className="w-3.5 h-3.5" />
+        <span className={mobileRow ? "inline" : "hidden xl:inline"}>
+          {mobileRow ? "Calc" : "Calculators"}
+        </span>
+      </button>
+
+      <button
+        type="button"
+        aria-pressed={fieldMode}
+        onClick={() => setFieldMode(!fieldMode)}
+        title="Glove-Friendly Field Mode: locks canvas dragging & shows large touch controls"
+        className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
+          fieldMode
+            ? "bg-[#B45309] text-white border-[#B45309] shadow-xs"
+            : "bg-white text-[#4A6355] border-[#D1E7D8] hover:border-[#1F7A4C] hover:text-[#14261C]"
+        }`}
+      >
+        {fieldMode ? (
+          <Lock className="w-3.5 h-3.5" />
+        ) : (
+          <ShieldCheck className="w-3.5 h-3.5 text-[#1F7A4C]" />
+        )}
+        <span>{fieldMode ? (mobileRow ? "Locked" : "Field Locked") : mobileRow ? "Field" : "Field Mode"}</span>
+      </button>
+
+      <button
+        type="button"
         data-tour="new-tile"
         onClick={addNewTile}
-        className="inline-flex items-center gap-1 px-2.5 lg:px-3 py-1.5 text-xs font-semibold text-[#1F7A4C] bg-white border border-[#1F7A4C] hover:bg-[#ECF7F0] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+        disabled={fieldMode}
+        className="inline-flex items-center gap-1 px-2.5 lg:px-3 py-1.5 text-xs font-semibold text-[#1F7A4C] bg-white border border-[#1F7A4C] hover:bg-[#ECF7F0] disabled:opacity-40 disabled:pointer-events-none rounded-lg transition-colors cursor-pointer whitespace-nowrap"
       >
         <Plus className="w-3.5 h-3.5" />
         <span>New Tile</span>
