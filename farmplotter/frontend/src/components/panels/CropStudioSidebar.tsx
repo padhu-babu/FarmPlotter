@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { HexColorPicker } from "react-colorful";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ChevronUp, Palette } from "lucide-react";
 import { useFarmStore } from "../../store/useFarmStore";
 import { CROP_CATALOG, findCatalogLabelForTile } from "../../data/cropCatalog";
 import { getCropIconDataUri } from "../../utils/cropIcons";
@@ -28,6 +28,7 @@ export function CropStudioSidebar({ mobileDrawer = false }: { mobileDrawer?: boo
   const selectedTile = tiles.find((t) => t.id === selectedTileId) ?? null;
 
   const [colorTarget, setColorTarget] = useState<"border" | "fill">("border");
+  const [customColorOpen, setCustomColorOpen] = useState(false);
 
   const activeColor = selectedTile
     ? colorTarget === "border"
@@ -133,96 +134,137 @@ export function CropStudioSidebar({ mobileDrawer = false }: { mobileDrawer?: boo
         </div>
       </section>
 
-      {/* Color Picker */}
+      {/* Color Presets + Collapsible Custom Color Picker */}
       <section className="flex flex-col gap-2 pt-2 border-t border-[#D1E7D8]">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-[#14261C]">Color Picker</span>
-          <div className="inline-flex bg-white border border-[#D1E7D8] rounded-md p-0.5 text-[11px]">
-            <button
-              type="button"
-              onClick={() => setColorTarget("border")}
-              className={`px-2 py-0.5 rounded cursor-pointer ${
-                colorTarget === "border"
-                  ? "bg-[#ECF7F0] text-[#1F7A4C] font-semibold"
-                  : "text-[#4A6355]"
-              }`}
-            >
-              Border
-            </button>
-            <button
-              type="button"
-              onClick={() => setColorTarget("fill")}
-              className={`px-2 py-0.5 rounded cursor-pointer ${
-                colorTarget === "fill"
-                  ? "bg-[#ECF7F0] text-[#1F7A4C] font-semibold"
-                  : "text-[#4A6355]"
-              }`}
-            >
-              Fill
-            </button>
-          </div>
-        </div>
-
-        <div className={`touch-none ${!selectedTile ? "opacity-50 pointer-events-none" : ""}`}>
-          <HexColorPicker
-            color={activeColor}
-            onChange={(hex) => {
-              if (!selectedTile) return;
-              updateTileStyle(
-                selectedTile.id,
-                colorTarget === "border" ? { borderColor: hex } : { fillColor: hex }
-              );
-            }}
-            style={{ width: "100%", height: mobileDrawer ? "108px" : "130px" }}
-          />
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span
-            className="w-6 h-6 rounded-md border border-[#D1E7D8] shrink-0"
-            style={{ backgroundColor: activeColor }}
-          />
-          <input
-            type="text"
-            aria-label="Hex color code"
-            disabled={!selectedTile}
-            value={activeColor}
-            onChange={(e) => {
-              const val = e.target.value;
-              if (selectedTile && /^#[0-9A-Fa-f]{6}$/.test(val)) {
-                updateTileStyle(
-                  selectedTile.id,
-                  colorTarget === "border" ? { borderColor: val } : { fillColor: val }
-                );
-              }
-            }}
-            className="w-full px-2.5 py-1 text-xs font-mono bg-white border border-[#D1E7D8] rounded-md text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
-          />
+          <span className="text-xs font-semibold text-[#14261C]">Color Presets</span>
+          <span className="text-[10px] text-[#4A6355]">2 × 5 palette</span>
         </div>
 
         <div className="grid grid-cols-5 gap-1.5">
-          {BOTANICAL_SWATCHES.map((swatch) => (
-            <button
-              key={swatch.name}
-              type="button"
-              disabled={!selectedTile}
-              title={swatch.name}
-              onClick={() =>
-                selectedTile &&
-                updateTileStyle(selectedTile.id, {
+          {BOTANICAL_SWATCHES.map((swatch) => {
+            const isMatched =
+              selectedTile?.style.fillColor.toUpperCase() === swatch.fill.toUpperCase() &&
+              selectedTile?.style.borderColor.toUpperCase() === swatch.border.toUpperCase();
+            return (
+              <button
+                key={swatch.name}
+                type="button"
+                disabled={!selectedTile}
+                title={swatch.name}
+                onClick={() =>
+                  selectedTile &&
+                  updateTileStyle(selectedTile.id, {
+                    borderColor: swatch.border,
+                    fillColor: swatch.fill,
+                  })
+                }
+                className={`h-7 rounded-lg border cursor-pointer disabled:opacity-40 transition-transform ${
+                  isMatched ? "ring-2 ring-[#1F7A4C] ring-offset-1 scale-[1.03]" : ""
+                }`}
+                style={{
+                  backgroundColor: swatch.fill,
                   borderColor: swatch.border,
-                  fillColor: swatch.fill,
-                })
-              }
-              className="h-6 rounded-md border cursor-pointer disabled:opacity-40"
-              style={{
-                backgroundColor: swatch.fill,
-                borderColor: swatch.border,
-                borderWidth: "2px",
-              }}
-            />
-          ))}
+                  borderWidth: "2px",
+                }}
+              />
+            );
+          })}
         </div>
+
+        <button
+          type="button"
+          disabled={!selectedTile}
+          aria-expanded={customColorOpen}
+          onClick={() => setCustomColorOpen((v) => !v)}
+          className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-[#D1E7D8] hover:border-[#1F7A4C] flex items-center justify-between text-xs text-[#14261C] cursor-pointer disabled:opacity-50"
+        >
+          <span className="inline-flex items-center gap-2 min-w-0">
+            <Palette className="w-3.5 h-3.5 text-[#1F7A4C] shrink-0" />
+            <span className="font-medium truncate">Custom Color</span>
+            <span
+              className="w-3.5 h-3.5 rounded-sm border border-[#D1E7D8] shrink-0"
+              style={{ backgroundColor: activeColor }}
+            />
+            <span className="text-[10px] font-mono text-[#4A6355] truncate">
+              {activeColor}
+            </span>
+          </span>
+          {customColorOpen ? (
+            <ChevronUp className="w-3.5 h-3.5 text-[#4A6355] shrink-0" />
+          ) : (
+            <ChevronDown className="w-3.5 h-3.5 text-[#4A6355] shrink-0" />
+          )}
+        </button>
+
+        {customColorOpen && (
+          <div className="flex flex-col gap-2 pt-1 bg-white border border-[#D1E7D8] rounded-xl p-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-medium text-[#4A6355]">Target</span>
+              <div className="inline-flex bg-[#F7FAF8] border border-[#D1E7D8] rounded-md p-0.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setColorTarget("border")}
+                  className={`px-2 py-0.5 rounded cursor-pointer ${
+                    colorTarget === "border"
+                      ? "bg-[#ECF7F0] text-[#1F7A4C] font-semibold"
+                      : "text-[#4A6355]"
+                  }`}
+                >
+                  Border
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setColorTarget("fill")}
+                  className={`px-2 py-0.5 rounded cursor-pointer ${
+                    colorTarget === "fill"
+                      ? "bg-[#ECF7F0] text-[#1F7A4C] font-semibold"
+                      : "text-[#4A6355]"
+                  }`}
+                >
+                  Fill
+                </button>
+              </div>
+            </div>
+
+            <div className={`touch-none ${!selectedTile ? "opacity-50 pointer-events-none" : ""}`}>
+              <HexColorPicker
+                color={activeColor}
+                onChange={(hex) => {
+                  if (!selectedTile) return;
+                  updateTileStyle(
+                    selectedTile.id,
+                    colorTarget === "border" ? { borderColor: hex } : { fillColor: hex }
+                  );
+                }}
+                style={{ width: "100%", height: mobileDrawer ? "108px" : "130px" }}
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span
+                className="w-6 h-6 rounded-md border border-[#D1E7D8] shrink-0"
+                style={{ backgroundColor: activeColor }}
+              />
+              <input
+                type="text"
+                aria-label="Hex color code"
+                disabled={!selectedTile}
+                value={activeColor}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (selectedTile && /^#[0-9A-Fa-f]{6}$/.test(val)) {
+                    updateTileStyle(
+                      selectedTile.id,
+                      colorTarget === "border" ? { borderColor: val } : { fillColor: val }
+                    );
+                  }
+                }}
+                className="w-full px-2.5 py-1 text-xs font-mono bg-[#F7FAF8] border border-[#D1E7D8] rounded-md text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
+              />
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Label Maker */}

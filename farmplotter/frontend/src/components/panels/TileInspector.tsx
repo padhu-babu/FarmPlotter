@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   ArrowDown,
   ArrowLeft,
@@ -74,7 +75,11 @@ const ALIGNMENTS: { id: EdgeAlignment; label: string }[] = [
   { id: "end", label: "End" },
 ];
 
+type InspectorTab = "spacing" | "schedule" | "neighbors";
+
 export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean } = {}) {
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>("spacing");
+
   const farm = useFarmStore((s) => s.farm);
   const selectedTileId = useFarmStore((s) => s.selectedTileId);
   const edgeAlignment = useFarmStore((s) => s.edgeAlignment);
@@ -82,7 +87,6 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
 
   const selectTile = useFarmStore((s) => s.selectTile);
   const updateTile = useFarmStore((s) => s.updateTile);
-  const updateTileStyle = useFarmStore((s) => s.updateTileStyle);
   const addTileOnEdge = useFarmStore((s) => s.addTileOnEdge);
   const setEdgeAlignment = useFarmStore((s) => s.setEdgeAlignment);
   const setWalkwayGap = useFarmStore((s) => s.setWalkwayGap);
@@ -252,26 +256,31 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
     >
       {!mobileDrawer && (
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-[#14261C]">Tile Inspector</h2>
+          <h2 className="text-sm font-semibold text-[#14261C]">Bed Layout</h2>
           <button
             type="button"
             onClick={() => selectTile(null)}
             className="text-xs text-[#4A6355] hover:text-[#1F7A4C] cursor-pointer"
           >
-            Farm Summary
+            All Beds →
           </button>
         </div>
       )}
 
-      {/* 1. Identity & Status */}
-      <section className="flex flex-col gap-2.5 bg-[#F7FAF8] border border-[#D1E7D8] rounded-xl p-3">
-        <input
-          type="text"
-          aria-label="Tile name"
-          value={tile.style.label}
-          onChange={(e) => updateTileStyle(tile.id, { label: e.target.value })}
-          className="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-[#D1E7D8] rounded-lg text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
-        />
+      {/* Pinned Summary Pill + Quick Status + 1-Row Size */}
+      <section className="flex flex-col gap-2 bg-[#F7FAF8] border border-[#D1E7D8] rounded-xl p-2.5">
+        <div className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-[#ECF7F0] border border-[#D1E7D8]">
+          <span className="inline-flex items-center gap-1.5 min-w-0 text-xs font-semibold text-[#14261C]">
+            <span
+              className="w-2.5 h-2.5 rounded-full shrink-0"
+              style={{ backgroundColor: tile.style.borderColor }}
+            />
+            <span className="truncate">{tile.style.label}</span>
+          </span>
+          <span className="text-[11px] font-medium text-[#4A6355] shrink-0">
+            {formatDimension(tile.width_m, u)} × {formatDimension(tile.height_m, u)}
+          </span>
+        </div>
 
         <div className="grid grid-cols-2 gap-1 bg-white border border-[#D1E7D8] rounded-lg p-0.5">
           <button
@@ -298,61 +307,9 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
-              Planted Date
-            </label>
-            <input
-              type="date"
-              value={tile.plantedAt ?? ""}
-              onChange={(e) =>
-                updateTile(tile.id, { plantedAt: e.target.value || undefined })
-              }
-              className="w-full px-2 py-1 text-[11px] bg-white border border-[#D1E7D8] rounded-md text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
-            />
-          </div>
-          <div>
-            <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
-              Target Harvest
-            </label>
-            <input
-              type="date"
-              value={tile.expectedHarvestAt ?? ""}
-              onChange={(e) =>
-                updateTile(tile.id, {
-                  expectedHarvestAt: e.target.value || undefined,
-                })
-              }
-              className="w-full px-2 py-1 text-[11px] bg-white border border-[#D1E7D8] rounded-md text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Dimensions & Position */}
-      <section className="flex flex-col gap-2">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-[#14261C]">Dimensions</span>
-          <select
-            aria-label="Tile display unit"
-            value={u}
-            onChange={(e) =>
-              updateTile(tile.id, { displayUnit: e.target.value as LengthUnit })
-            }
-            className="text-xs font-medium bg-[#F7FAF8] border border-[#D1E7D8] rounded-md px-2 py-0.5 text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
-          >
-            {UNITS.map((unit) => (
-              <option key={unit} value={unit}>
-                {unit}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
+        <div className="grid grid-cols-7 gap-1.5 items-center">
+          <div className="col-span-3">
+            <label className="block text-[9px] font-medium text-[#4A6355] mb-0.5">
               Width ({u})
             </label>
             <NumericInput
@@ -360,11 +317,11 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
               min={0.1}
               value={fromMeters(tile.width_m, u)}
               onChange={(val) => setDim("width_m", val)}
-              className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
+              className="w-full px-2 py-1 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
             />
           </div>
-          <div>
-            <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
+          <div className="col-span-3">
+            <label className="block text-[9px] font-medium text-[#4A6355] mb-0.5">
               Height ({u})
             </label>
             <NumericInput
@@ -372,37 +329,60 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
               min={0.1}
               value={fromMeters(tile.height_m, u)}
               onChange={(val) => setDim("height_m", val)}
-              className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
+              className="w-full px-2 py-1 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
             />
           </div>
-          <div>
-            <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
-              X ({u})
-            </label>
-            <NumericInput
-              step="0.25"
-              value={fromMeters(tile.x_m, u)}
-              onChange={(val) => setCoord("x_m", val)}
-              className="w-full px-2.5 py-1 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
-            />
-          </div>
-          <div>
-            <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
-              Y ({u})
-            </label>
-            <NumericInput
-              step="0.25"
-              value={fromMeters(tile.y_m, u)}
-              onChange={(val) => setCoord("y_m", val)}
-              className="w-full px-2.5 py-1 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
-            />
+          <div className="col-span-1 self-end">
+            <select
+              aria-label="Tile display unit"
+              value={u}
+              onChange={(e) =>
+                updateTile(tile.id, { displayUnit: e.target.value as LengthUnit })
+              }
+              className="w-full px-1 py-1 text-xs font-medium bg-white border border-[#D1E7D8] rounded-lg text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
+            >
+              {UNITS.map((unit) => (
+                <option key={unit} value={unit}>
+                  {unit}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       </section>
 
-      {/* 3. Dual-Mode Subdivision */}
-      <section className="flex flex-col gap-2.5 bg-[#F7FAF8] border border-[#D1E7D8] rounded-xl p-3">
-        <span className="text-xs font-semibold text-[#14261C]">Subdivision</span>
+      {/* 3-Tab Switcher: Spacing | Schedule | Neighbors */}
+      <div
+        role="tablist"
+        aria-label="Inspector sections"
+        className="grid grid-cols-3 gap-1 bg-[#F7FAF8] border border-[#D1E7D8] rounded-xl p-1"
+      >
+        {(
+          [
+            { id: "spacing", label: "Spacing" },
+            { id: "schedule", label: "Schedule" },
+            { id: "neighbors", label: "Neighbors" },
+          ] as const
+        ).map((tabItem) => (
+          <button
+            key={tabItem.id}
+            type="button"
+            role="tab"
+            aria-selected={inspectorTab === tabItem.id}
+            onClick={() => setInspectorTab(tabItem.id)}
+            className={`py-1.5 text-xs font-semibold rounded-lg cursor-pointer transition-colors ${
+              inspectorTab === tabItem.id
+                ? "bg-white text-[#1F7A4C] shadow-xs border border-[#D1E7D8]"
+                : "text-[#4A6355] hover:text-[#14261C]"
+            }`}
+          >
+            {tabItem.label}
+          </button>
+        ))}
+      </div>
+
+      {inspectorTab === "spacing" && (
+        <section className="flex flex-col gap-2.5 bg-[#F7FAF8] border border-[#D1E7D8] rounded-xl p-3">
 
         <div className="grid grid-cols-2 border-b border-[#D1E7D8] text-xs font-semibold">
           <button
@@ -819,125 +799,204 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
         <button
           type="button"
           onClick={() => setCalculatorsModalOpen(true)}
-          className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold text-[#1F7A4C] bg-[#ECF7F0] hover:bg-[#DDF2E5] border border-[#B8DEC6] rounded-lg cursor-pointer"
+          className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold text-[#1F7A4C] bg-white hover:bg-[#ECF7F0] border border-[#B8DEC6] rounded-lg cursor-pointer"
         >
           <Calculator className="w-3.5 h-3.5" />
           Soil & Drip Calc (This Bed)
         </button>
       </section>
+      )}
 
-      {/* 4. Four-Edge Add Bar */}
-      <section className="flex flex-col gap-2 pt-1 border-t border-[#D1E7D8]">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-[#14261C]">
-            Add Neighbor Tile
-          </span>
-          <span className="text-[10px] text-[#4A6355]">
-            Default:{" "}
-            {formatDimension(
-              getEffectiveDefaultTile(farm).width_m,
-              getEffectiveDefaultTile(farm).displayUnit
-            )}{" "}
-            ×{" "}
-            {formatDimension(
-              getEffectiveDefaultTile(farm).height_m,
-              getEffectiveDefaultTile(farm).displayUnit
-            )}
-          </span>
-        </div>
-        <div className="grid grid-cols-4 gap-1.5">
-          <button
-            type="button"
-            onClick={() => addTileOnEdge(tile.id, "north")}
-            className="flex items-center justify-center gap-1 py-1.5 text-xs font-medium bg-[#F7FAF8] hover:bg-[#ECF7F0] border border-[#D1E7D8] hover:border-[#1F7A4C] rounded-lg text-[#14261C] cursor-pointer"
-          >
-            <ArrowUp className="w-3.5 h-3.5 text-[#1F7A4C]" /> N
-          </button>
-          <button
-            type="button"
-            onClick={() => addTileOnEdge(tile.id, "south")}
-            className="flex items-center justify-center gap-1 py-1.5 text-xs font-medium bg-[#F7FAF8] hover:bg-[#ECF7F0] border border-[#D1E7D8] hover:border-[#1F7A4C] rounded-lg text-[#14261C] cursor-pointer"
-          >
-            <ArrowDown className="w-3.5 h-3.5 text-[#1F7A4C]" /> S
-          </button>
-          <button
-            type="button"
-            onClick={() => addTileOnEdge(tile.id, "east")}
-            className="flex items-center justify-center gap-1 py-1.5 text-xs font-medium bg-[#F7FAF8] hover:bg-[#ECF7F0] border border-[#D1E7D8] hover:border-[#1F7A4C] rounded-lg text-[#14261C] cursor-pointer"
-          >
-            <ArrowRight className="w-3.5 h-3.5 text-[#1F7A4C]" /> E
-          </button>
-          <button
-            type="button"
-            onClick={() => addTileOnEdge(tile.id, "west")}
-            className="flex items-center justify-center gap-1 py-1.5 text-xs font-medium bg-[#F7FAF8] hover:bg-[#ECF7F0] border border-[#D1E7D8] hover:border-[#1F7A4C] rounded-lg text-[#14261C] cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 text-[#1F7A4C]" /> W
-          </button>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
-              Alignment
-            </label>
-            <select
-              value={edgeAlignment}
-              onChange={(e) => setEdgeAlignment(e.target.value as EdgeAlignment)}
-              className="w-full px-2 py-1 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
-            >
-              {ALIGNMENTS.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.label}
-                </option>
-              ))}
-            </select>
+      {inspectorTab === "schedule" && (
+        <section className="flex flex-col gap-3 bg-[#F7FAF8] border border-[#D1E7D8] rounded-xl p-3">
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
+                Planted Date
+              </label>
+              <input
+                type="date"
+                value={tile.plantedAt ?? ""}
+                onChange={(e) =>
+                  updateTile(tile.id, { plantedAt: e.target.value || undefined })
+                }
+                className="w-full px-2 py-1.5 text-[11px] bg-white border border-[#D1E7D8] rounded-lg text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
+                Target Harvest
+              </label>
+              <input
+                type="date"
+                value={tile.expectedHarvestAt ?? ""}
+                onChange={(e) =>
+                  updateTile(tile.id, {
+                    expectedHarvestAt: e.target.value || undefined,
+                  })
+                }
+                className="w-full px-2 py-1.5 text-[11px] bg-white border border-[#D1E7D8] rounded-lg text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
+              />
+            </div>
           </div>
+
           <div>
             <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
-              Walkway ({u})
+              Bed Notes
             </label>
-            <NumericInput
-              step="0.25"
-              min={0}
-              value={fromMeters(walkwayGap_m, u)}
-              onChange={(v) => setWalkwayGap(toMeters(v, u))}
-              className="w-full px-2 py-1 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
+            <textarea
+              rows={4}
+              value={tile.notes ?? ""}
+              onChange={(e) =>
+                updateTile(tile.id, { notes: e.target.value || undefined })
+              }
+              placeholder="e.g., Drip line installed; add compost before transplanting..."
+              className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C] placeholder:text-[#4A6355]/60 focus:outline-none focus:border-[#1F7A4C] resize-y"
             />
           </div>
-        </div>
-      </section>
 
-      {/* 5. Actions */}
-      <section className="flex flex-col gap-2 pt-2 border-t border-[#D1E7D8]">
-        {tile.status === "planned" && (
           <button
             type="button"
-            onClick={() => updateTile(tile.id, { status: "active" })}
-            className="w-full inline-flex items-center justify-center gap-1.5 py-2 text-xs font-semibold text-white bg-[#1F7A4C] hover:bg-[#17603B] rounded-lg cursor-pointer"
+            onClick={() =>
+              updateTile(tile.id, {
+                status: "active",
+                plantedAt: new Date().toISOString().slice(0, 10),
+              })
+            }
+            className="w-full inline-flex items-center justify-center gap-1.5 py-2 text-xs font-semibold text-[#1F7A4C] bg-[#ECF7F0] hover:bg-[#DDF2E5] border border-[#B8DEC6] rounded-lg cursor-pointer"
           >
             <Check className="w-3.5 h-3.5" />
-            Promote to Active
+            Mark Planted Today
           </button>
-        )}
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => duplicateTile(tile.id)}
-            className="inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium text-[#14261C] bg-white hover:bg-[#F7FAF8] border border-[#D1E7D8] rounded-lg cursor-pointer"
-          >
-            <Copy className="w-3.5 h-3.5" />
-            Duplicate
-          </button>
-          <button
-            type="button"
-            onClick={() => deleteTile(tile.id)}
-            className="inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium text-[#DC2626] bg-white hover:bg-[#FEF2F2] border border-[#FECACA] rounded-lg cursor-pointer"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            Delete
-          </button>
-        </div>
+        </section>
+      )}
+
+      {inspectorTab === "neighbors" && (
+        <section className="flex flex-col gap-3 bg-[#F7FAF8] border border-[#D1E7D8] rounded-xl p-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#14261C]">
+              Add Neighbor Bed
+            </span>
+            <span className="text-[10px] text-[#4A6355]">
+              Default:{" "}
+              {formatDimension(
+                getEffectiveDefaultTile(farm).width_m,
+                getEffectiveDefaultTile(farm).displayUnit
+              )}{" "}
+              ×{" "}
+              {formatDimension(
+                getEffectiveDefaultTile(farm).height_m,
+                getEffectiveDefaultTile(farm).displayUnit
+              )}
+            </span>
+          </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            <button
+              type="button"
+              onClick={() => addTileOnEdge(tile.id, "north")}
+              className="flex items-center justify-center gap-1 py-1.5 text-xs font-medium bg-white hover:bg-[#ECF7F0] border border-[#D1E7D8] hover:border-[#1F7A4C] rounded-lg text-[#14261C] cursor-pointer"
+            >
+              <ArrowUp className="w-3.5 h-3.5 text-[#1F7A4C]" /> N
+            </button>
+            <button
+              type="button"
+              onClick={() => addTileOnEdge(tile.id, "south")}
+              className="flex items-center justify-center gap-1 py-1.5 text-xs font-medium bg-white hover:bg-[#ECF7F0] border border-[#D1E7D8] hover:border-[#1F7A4C] rounded-lg text-[#14261C] cursor-pointer"
+            >
+              <ArrowDown className="w-3.5 h-3.5 text-[#1F7A4C]" /> S
+            </button>
+            <button
+              type="button"
+              onClick={() => addTileOnEdge(tile.id, "east")}
+              className="flex items-center justify-center gap-1 py-1.5 text-xs font-medium bg-white hover:bg-[#ECF7F0] border border-[#D1E7D8] hover:border-[#1F7A4C] rounded-lg text-[#14261C] cursor-pointer"
+            >
+              <ArrowRight className="w-3.5 h-3.5 text-[#1F7A4C]" /> E
+            </button>
+            <button
+              type="button"
+              onClick={() => addTileOnEdge(tile.id, "west")}
+              className="flex items-center justify-center gap-1 py-1.5 text-xs font-medium bg-white hover:bg-[#ECF7F0] border border-[#D1E7D8] hover:border-[#1F7A4C] rounded-lg text-[#14261C] cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 text-[#1F7A4C]" /> W
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
+                Alignment
+              </label>
+              <select
+                value={edgeAlignment}
+                onChange={(e) => setEdgeAlignment(e.target.value as EdgeAlignment)}
+                className="w-full px-2 py-1.5 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
+              >
+                {ALIGNMENTS.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
+                Walkway ({u})
+              </label>
+              <NumericInput
+                step="0.25"
+                min={0}
+                value={fromMeters(walkwayGap_m, u)}
+                onChange={(v) => setWalkwayGap(toMeters(v, u))}
+                className="w-full px-2 py-1.5 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
+              />
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-[#D1E7D8] grid grid-cols-2 gap-2">
+            <div>
+              <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
+                X Position ({u})
+              </label>
+              <NumericInput
+                step="0.25"
+                value={fromMeters(tile.x_m, u)}
+                onChange={(val) => setCoord("x_m", val)}
+                className="w-full px-2 py-1.5 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
+                Y Position ({u})
+              </label>
+              <NumericInput
+                step="0.25"
+                value={fromMeters(tile.y_m, u)}
+                onChange={(val) => setCoord("y_m", val)}
+                className="w-full px-2 py-1.5 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
+              />
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Footer Actions */}
+      <section className="grid grid-cols-2 gap-2 pt-1 mt-auto border-t border-[#D1E7D8]">
+        <button
+          type="button"
+          onClick={() => duplicateTile(tile.id)}
+          className="inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium text-[#14261C] bg-white hover:bg-[#F7FAF8] border border-[#D1E7D8] rounded-lg cursor-pointer"
+        >
+          <Copy className="w-3.5 h-3.5" />
+          Duplicate
+        </button>
+        <button
+          type="button"
+          onClick={() => deleteTile(tile.id)}
+          className="inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium text-[#DC2626] bg-white hover:bg-[#FEF2F2] border border-[#FECACA] rounded-lg cursor-pointer"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+          Delete
+        </button>
       </section>
     </aside>
   );
