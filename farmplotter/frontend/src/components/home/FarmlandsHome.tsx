@@ -42,13 +42,13 @@ export function FarmlandsHome() {
   const [wakingHint, setWakingHint] = useState(false);
 
   useEffect(() => {
-    if (!farmsLoading) {
+    if (storageBackend !== "checking") {
       setWakingHint(false);
       return;
     }
     const timer = setTimeout(() => setWakingHint(true), 3000);
     return () => clearTimeout(timer);
-  }, [farmsLoading]);
+  }, [storageBackend]);
 
   const filteredFarms = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -98,10 +98,13 @@ export function FarmlandsHome() {
           {storageBackend === "checking" ? (
             <span
               data-testid="storage-badge"
-              className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-medium rounded-full border bg-[#F7FAF8] text-[#4A6355] border-[#D1E7D8]"
+              title="Showing local cache while waking cloud sync in background"
+              className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-medium rounded-full border bg-[#ECF7F0]/70 text-[#1F7A4C] border-[#D1E7D8]"
             >
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span className="hidden xs:inline">Checking</span>
+              <span className="hidden xs:inline">
+                {wakingHint ? "Waking Cloud..." : "Syncing..."}
+              </span>
             </span>
           ) : storageBackend === "browser" ? (
             <button
@@ -191,13 +194,16 @@ export function FarmlandsHome() {
           )}
         </div>
 
+        {wakingHint && storageBackend === "checking" && (
+          <div className="bg-[#ECF7F0] border border-[#D1E7D8] text-[#1F7A4C] text-xs rounded-xl px-4 py-2 flex items-center justify-between gap-2">
+            <span>
+              Loaded instantly from local cache — waking cloud database in the background (~30s on free tier). You can open or edit beds now.
+            </span>
+          </div>
+        )}
+
         {farmsLoading ? (
           <div className="flex flex-col gap-3">
-            {wakingHint && (
-              <div className="bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] text-xs rounded-xl px-4 py-2.5">
-                Connecting to the backend server (free-tier servers can take ~30s to wake up from sleep)...
-              </div>
-            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {[1, 2, 3].map((n) => (
                 <div

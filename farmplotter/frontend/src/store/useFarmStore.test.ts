@@ -137,4 +137,67 @@ describe("useFarmStore", () => {
     await useFarmStore.getState().loadFarmsList();
     expect(useFarmStore.getState().storageBackend).toBe("browser");
   });
+
+  it("renders cached farmlands and opens cached beds immediately while cloud wakes up", async () => {
+    useFarmStore.setState({ activeView: "home" });
+    const storeMap = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => storeMap.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        storeMap.set(k, v);
+      },
+      removeItem: (k: string) => {
+        storeMap.delete(k);
+      },
+    });
+
+    const cachedFarm = {
+      ...useFarmStore.getState().farm,
+      id: "cached-ridge",
+      name: "Cached Ridge",
+      updatedAt: "2026-12-11T10:00:00Z",
+    };
+    storeMap.set("farmplotter:farms:v1", JSON.stringify({ "cached-ridge": cachedFarm }));
+
+    vi.spyOn(farmClient, "saveFarm").mockImplementation(async (doc) => doc);
+
+    let resolveList!: (v: Array<{ id: string; name: string; updatedAt: string; tileCount: number }>) => void;
+    let resolveHealth!: (v: { status: string; storage: string } | null) => void;
+    let resolveGet!: (v: typeof cachedFarm | null) => void;
+
+    vi.spyOn(farmClient, "listFarms").mockImplementation(
+      () => new Promise((r) => { resolveList = r; })
+    );
+    vi.spyOn(farmClient, "getHealth").mockImplementation(
+      () => new Promise((r) => { resolveHealth = r; })
+    );
+    vi.spyOn(farmClient, "getFarm").mockImplementation(
+      () => new Promise((r) => { resolveGet = r; })
+    );
+
+    const initPromise = useFarmStore.getState().initLoad();
+
+    // Immediately available before backend responds
+    expect(useFarmStore.getState().farmsLoading).toBe(false);
+    expect(useFarmStore.getState().storageBackend).toBe("checking");
+    expect(useFarmStore.getState().farmsList.some((f) => f.id === "cached-ridge")).toBe(true);
+
+    // Opening cached farm enters editor immediately before getFarm resolves
+    const openPromise = useFarmStore.getState().openFarm("cached-ridge");
+    await Promise.resolve();
+    expect(useFarmStore.getState().activeView).toBe("editor");
+    expect(useFarmStore.getState().farm.name).toBe("Cached Ridge");
+
+    // Finish waking up with newer remote document
+    resolveGet({ ...cachedFarm, name: "Cached Ridge Synced", updatedAt: "2026-12-11T12:00:00Z" });
+    await openPromise;
+    expect(useFarmStore.getState().farm.name).toBe("Cached Ridge Synced");
+
+    resolveList([{ id: "cached-ridge", name: "Cached Ridge Synced", updatedAt: "2026-12-11T12:00:00Z", tileCount: cachedFarm.tiles.length }]);
+    resolveHealth({ status: "ok", storage: "mongodb" });
+    await initPromise;
+    expect(useFarmStore.getState().storageBackend).toBe("mongodb");
+
+    vi.unstubAllGlobals();
+  });
 });

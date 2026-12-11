@@ -17,6 +17,7 @@ import type {
 
 const DEFAULT_FARM_ID = "north-ridge-homestead";
 const LOCAL_FARMS_STORAGE_KEY = "farmplotter:farms:v1";
+const PENDING_SYNC_STORAGE_KEY = "farmplotter:pending_sync:v1";
 
 export function getFallbackDefaultTile(unit: LengthUnit): DefaultTileSettings {
   if (unit === "m" || unit === "cm") {
@@ -254,6 +255,66 @@ function deleteLocalFarm(farmId: string): void {
   }
 }
 
+const pendingOfflineSyncIds = new Set<string>(
+  (() => {
+    if (typeof localStorage === "undefined") return [];
+    try {
+      const raw = localStorage.getItem(PENDING_SYNC_STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  })()
+);
+
+function persistPendingIds(): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(
+      PENDING_SYNC_STORAGE_KEY,
+      JSON.stringify(Array.from(pendingOfflineSyncIds))
+    );
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function markPendingSync(farmId: string): void {
+  pendingOfflineSyncIds.add(farmId);
+  persistPendingIds();
+}
+
+function clearPendingSync(farmId: string): void {
+  if (pendingOfflineSyncIds.delete(farmId)) {
+    persistPendingIds();
+  }
+}
+
+function mergeFarmSummaries(
+  remoteFarms: FarmSummaryItem[],
+  localMap: Record<string, FarmDocument>
+): FarmSummaryItem[] {
+  const merged = new Map<string, FarmSummaryItem>();
+  for (const r of remoteFarms) {
+    const local = localMap[r.id];
+    if (
+      local &&
+      (pendingOfflineSyncIds.has(r.id) ||
+        Date.parse(local.updatedAt || "") > Date.parse(r.updatedAt || ""))
+    ) {
+      merged.set(r.id, toSummary(local));
+    } else {
+      merged.set(r.id, r);
+    }
+  }
+  for (const id of pendingOfflineSyncIds) {
+    if (!merged.has(id) && localMap[id]) {
+      merged.set(id, toSummary(localMap[id]));
+    }
+  }
+  return Array.from(merged.values());
+}
+
 function toSummary(farm: FarmDocument): FarmSummaryItem {
   return {
     id: farm.id,
@@ -389,6 +450,7 @@ async function persistFarmDocument(
   writeLocalFarm(snapshot);
   try {
     const saved = await farmClient.saveFarm(snapshot);
+    clearPendingSync(saved.id);
     writeLocalFarm(saved);
     withoutHistory(() => {
       useFarmStore.setState((cur) => {
@@ -409,6 +471,7 @@ async function persistFarmDocument(
       });
     });
   } catch (err) {
+    markPendingSync(snapshot.id);
     const nowIso = new Date().toISOString();
     useFarmStore.setState((cur) => ({
       farmsList: cur.farmsList.some((f) => f.id === snapshot.id)
@@ -428,6 +491,19 @@ async function persistFarmDocument(
     justSavedTimer = setTimeout(() => {
       useFarmStore.setState({ justSaved: false });
     }, 2500);
+  }
+}
+
+async function flushPendingOfflineFarms(): Promise<void> {
+  if (pendingOfflineSyncIds.size === 0) return;
+  const localMap = readLocalFarms();
+  for (const id of Array.from(pendingOfflineSyncIds)) {
+    const doc = localMap[id];
+    if (!doc) {
+      clearPendingSync(id);
+      continue;
+    }
+    await persistFarmDocument(doc, false);
   }
 }
 
@@ -477,20 +553,30 @@ export const useFarmStore = create<FarmStoreState>()(
       ],
 
       loadFarmsList: async () => {
-        set({ farmsLoading: true });
+        const localMap = readLocalFarms();
+        const hasLocal = Object.keys(localMap).length > 0;
+        set({
+          farmsLoading: !hasLocal,
+          storageBackend: "checking",
+          ...(hasLocal
+            ? { farmsList: Object.values(localMap).map(toSummary) }
+            : {}),
+        });
         try {
           const [remoteFarms, health] = await Promise.all([
             farmClient.listFarms(),
             farmClient.getHealth(),
           ]);
+          await flushPendingOfflineFarms();
+          const refreshedLocal = readLocalFarms();
           set({
-            farmsList: remoteFarms,
+            farmsList: mergeFarmSummaries(remoteFarms, refreshedLocal),
             farmsLoading: false,
             storageBackend: health ? toStorageMode(health) : "json",
           });
         } catch {
-          const localMap = readLocalFarms();
-          const summaries = Object.values(localMap).map(toSummary);
+          const fallbackMap = readLocalFarms();
+          const summaries = Object.values(fallbackMap).map(toSummary);
           set({
             farmsList: summaries,
             farmsLoading: false,
@@ -500,10 +586,44 @@ export const useFarmStore = create<FarmStoreState>()(
       },
 
       initLoad: async () => {
-        set({ farmsLoading: true, storageBackend: "checking" });
+        const initialLocalMap = readLocalFarms();
+        const initialLocalSummaries = Object.values(initialLocalMap).map(toSummary);
+        const hasLocalCache = initialLocalSummaries.length > 0;
+
+        // Instant local-first render (0 ms) when local cache exists, while waking cloud silently
+        set({
+          farmsList: hasLocalCache ? initialLocalSummaries : [],
+          farmsLoading: !hasLocalCache,
+          storageBackend: "checking",
+        });
+
+        const farmParam =
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search).get("farm")
+            : null;
+        if (farmParam && initialLocalMap[farmParam]) {
+          const cached = initialLocalMap[farmParam];
+          const hydrated: FarmDocument = {
+            ...cached,
+            defaultTile:
+              cached.defaultTile ?? getFallbackDefaultTile(cached.defaultUnit),
+          };
+          withoutHistory(() => {
+            set({
+              farm: hydrated,
+              activeView: "editor",
+              selectedTileId: hydrated.tiles[0]?.id ?? null,
+              saveState: "idle",
+              justSaved: false,
+              lastSavedAt: hydrated.updatedAt,
+              lastError: null,
+            });
+          });
+          useFarmStore.temporal.getState().clear();
+        }
+
         try {
-          const [crops, remoteFarms, health] = await Promise.all([
-            farmClient.listCropPresets().catch(() => []),
+          const [remoteFarms, health] = await Promise.all([
             farmClient.listFarms().catch(() => null),
             farmClient.getHealth(),
           ]);
@@ -511,7 +631,9 @@ export const useFarmStore = create<FarmStoreState>()(
           let farmsList: FarmSummaryItem[];
           let storageBackend: StorageBackendMode;
           if (remoteFarms !== null) {
-            farmsList = remoteFarms;
+            await flushPendingOfflineFarms();
+            const refreshedLocal = readLocalFarms();
+            farmsList = mergeFarmSummaries(remoteFarms, refreshedLocal);
             storageBackend = health ? toStorageMode(health) : "json";
           } else {
             storageBackend = "browser";
@@ -525,13 +647,10 @@ export const useFarmStore = create<FarmStoreState>()(
             }
           }
 
-          set({ crops, farmsList, farmsLoading: false, storageBackend });
+          set({ farmsList, farmsLoading: false, storageBackend });
 
-          if (typeof window !== "undefined") {
-            const farmParam = new URLSearchParams(window.location.search).get("farm");
-            if (farmParam) {
-              await get().openFarm(farmParam);
-            }
+          if (farmParam) {
+            await get().openFarm(farmParam);
           }
         } catch {
           set({ farmsLoading: false });
@@ -543,18 +662,82 @@ export const useFarmStore = create<FarmStoreState>()(
           clearTimeout(saveTimer);
           saveTimer = null;
           if (get().activeView === "editor") {
-            await persistFarmDocument(get().farm, false);
+            void persistFarmDocument(get().farm, false);
           }
         }
 
-        const remote = await farmClient.getFarm(farmId).catch(() => null);
         const local = readLocalFarms()[farmId] ?? null;
-        const target = remote ?? local;
-        if (!target) return;
+        if (local) {
+          const hydrated: FarmDocument = {
+            ...local,
+            defaultTile:
+              local.defaultTile ?? getFallbackDefaultTile(local.defaultUnit),
+          };
+          syncUrlFarmParam(hydrated.id);
+          withoutHistory(() => {
+            set((s) => ({
+              farm: hydrated,
+              activeView: "editor",
+              selectedTileId: hydrated.tiles[0]?.id ?? null,
+              saveState: s.storageBackend === "browser" ? "offline" : "idle",
+              justSaved: false,
+              lastSavedAt: hydrated.updatedAt,
+              lastError: null,
+            }));
+          });
+          useFarmStore.temporal.getState().clear();
+
+          // Revalidate silently in the background once cloud wakes up
+          const remote = await farmClient.getFarm(farmId).catch(() => null);
+          if (!remote) return;
+          const cur = get();
+          const unchangedLocally =
+            cur.activeView === "editor" &&
+            cur.farm.id === farmId &&
+            !pendingOfflineSyncIds.has(farmId) &&
+            cur.farm.tiles === hydrated.tiles &&
+            cur.farm.name === hydrated.name &&
+            cur.farm.defaultUnit === hydrated.defaultUnit &&
+            cur.farm.defaultTile === hydrated.defaultTile;
+
+          const remoteNewer =
+            Date.parse(remote.updatedAt || "") >
+            Date.parse(hydrated.updatedAt || "");
+
+          if (unchangedLocally && remoteNewer) {
+            const refreshed: FarmDocument = {
+              ...remote,
+              defaultTile:
+                remote.defaultTile ?? getFallbackDefaultTile(remote.defaultUnit),
+            };
+            writeLocalFarm(refreshed);
+            withoutHistory(() => {
+              set({
+                farm: refreshed,
+                selectedTileId:
+                  cur.selectedTileId &&
+                  refreshed.tiles.some((t) => t.id === cur.selectedTileId)
+                    ? cur.selectedTileId
+                    : refreshed.tiles[0]?.id ?? null,
+                saveState: "saved",
+                lastSavedAt: refreshed.updatedAt,
+                lastError: null,
+              });
+            });
+            useFarmStore.temporal.getState().clear();
+          } else if (cur.farm.id === farmId && cur.saveState === "idle") {
+            set({ saveState: "saved" });
+          }
+          return;
+        }
+
+        const remote = await farmClient.getFarm(farmId).catch(() => null);
+        if (!remote) return;
 
         const hydrated: FarmDocument = {
-          ...target,
-          defaultTile: target.defaultTile ?? getFallbackDefaultTile(target.defaultUnit),
+          ...remote,
+          defaultTile:
+            remote.defaultTile ?? getFallbackDefaultTile(remote.defaultUnit),
         };
         writeLocalFarm(hydrated);
         syncUrlFarmParam(hydrated.id);
@@ -564,7 +747,7 @@ export const useFarmStore = create<FarmStoreState>()(
             farm: hydrated,
             activeView: "editor",
             selectedTileId: hydrated.tiles[0]?.id ?? null,
-            saveState: remote ? "saved" : "offline",
+            saveState: "saved",
             justSaved: false,
             lastSavedAt: hydrated.updatedAt,
             lastError: null,
@@ -620,6 +803,7 @@ export const useFarmStore = create<FarmStoreState>()(
       },
 
       deleteFarmById: async (farmId) => {
+        clearPendingSync(farmId);
         deleteLocalFarm(farmId);
         await farmClient.deleteFarm(farmId).catch(() => {});
         set((s) => ({
