@@ -79,29 +79,29 @@ export function FarmlandsHome() {
   return (
     <div className="min-h-screen w-full bg-[#F7FAF8] text-[#14261C] flex flex-col">
       {/* Header */}
-      <header className="h-16 bg-white border-b border-[#D1E7D8] px-6 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#ECF7F0] border border-[#D1E7D8] flex items-center justify-center text-[#1F7A4C]">
+      <header className="min-h-16 bg-white border-b border-[#D1E7D8] px-4 sm:px-6 py-2.5 sm:py-0 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="w-9 h-9 rounded-xl bg-[#ECF7F0] border border-[#D1E7D8] flex items-center justify-center text-[#1F7A4C] shrink-0">
             <Sprout className="w-5 h-5" />
           </div>
           <div>
             <h1 className="text-base font-bold text-[#14261C] leading-tight">
               FarmPlotter
             </h1>
-            <p className="text-xs text-[#4A6355]">
+            <p className="hidden sm:block text-xs text-[#4A6355]">
               Farmland Layouts &amp; Planting Blueprints
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
           {storageBackend === "checking" ? (
             <span
               data-testid="storage-badge"
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-full border bg-[#F7FAF8] text-[#4A6355] border-[#D1E7D8]"
+              className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-medium rounded-full border bg-[#F7FAF8] text-[#4A6355] border-[#D1E7D8]"
             >
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>Checking Storage</span>
+              <span className="hidden xs:inline">Checking</span>
             </span>
           ) : storageBackend === "browser" ? (
             <button
@@ -109,7 +109,7 @@ export function FarmlandsHome() {
               data-testid="storage-badge"
               onClick={() => void loadFarmsList()}
               title="Backend unreachable — storing in browser localStorage. Click to retry service connection."
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-full border bg-[#FEF3C7] text-[#B45309] border-[#FDE68A] hover:bg-[#FDE68A]/50 cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-medium rounded-full border bg-[#FEF3C7] text-[#B45309] border-[#FDE68A] hover:bg-[#FDE68A]/50 cursor-pointer transition-colors"
             >
               <HardDrive className="w-3.5 h-3.5" />
               <span>Local Storage</span>
@@ -119,7 +119,7 @@ export function FarmlandsHome() {
             <span
               data-testid="storage-badge"
               title="Connected to cloud database service (MongoDB)"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-full border bg-[#ECF7F0] text-[#1F7A4C] border-[#D1E7D8]"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-medium rounded-full border bg-[#ECF7F0] text-[#1F7A4C] border-[#D1E7D8]"
             >
               <Cloud className="w-3.5 h-3.5" />
               <span>Cloud Service</span>
@@ -128,7 +128,7 @@ export function FarmlandsHome() {
             <span
               data-testid="storage-badge"
               title="Connected to FarmPlotter backend API service"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-full border bg-[#ECF7F0] text-[#1F7A4C] border-[#D1E7D8]"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-medium rounded-full border bg-[#ECF7F0] text-[#1F7A4C] border-[#D1E7D8]"
             >
               <Server className="w-3.5 h-3.5" />
               <span>Backend Service</span>
@@ -141,10 +141,10 @@ export function FarmlandsHome() {
             aria-label="Open feature tour"
             title="Feature Guide & Tour"
             onClick={() => setTourOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#4A6355] hover:text-[#1F7A4C] bg-white hover:bg-[#ECF7F0] border border-[#D1E7D8] rounded-xl cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs font-medium text-[#4A6355] hover:text-[#1F7A4C] bg-white hover:bg-[#ECF7F0] border border-[#D1E7D8] rounded-xl cursor-pointer transition-colors"
           >
             <HelpCircle className="w-4 h-4" />
-            <span>Tour</span>
+            <span className="hidden sm:inline">Tour</span>
           </button>
 
           <button
@@ -156,16 +156,17 @@ export function FarmlandsHome() {
               setWithStarterBeds(true);
               setCreateOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#1F7A4C] hover:bg-[#17603B] rounded-xl cursor-pointer transition-colors shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-semibold text-white bg-[#1F7A4C] hover:bg-[#17603B] rounded-xl cursor-pointer transition-colors shadow-xs"
           >
             <Plus className="w-4 h-4" />
-            New Farmland
+            <span className="hidden sm:inline">New Farmland</span>
+            <span className="sm:hidden">New</span>
           </button>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="max-w-5xl w-full mx-auto px-6 py-8 flex-1 flex flex-col gap-6">
+      <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 flex flex-col gap-5 sm:gap-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold text-[#14261C]">Your Farmlands</h2>
@@ -344,7 +345,7 @@ export function FarmlandsHome() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#14261C]/35 backdrop-blur-xs p-4">
           <form
             onSubmit={(e) => void handleCreate(e)}
-            className="w-full max-w-[420px] bg-white border border-[#D1E7D8] rounded-2xl shadow-xl overflow-hidden"
+            className="w-full max-w-[420px] max-h-[92dvh] overflow-y-auto bg-white border border-[#D1E7D8] rounded-2xl shadow-xl"
           >
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#D1E7D8]">
               <h2 className="text-sm font-semibold text-[#14261C]">

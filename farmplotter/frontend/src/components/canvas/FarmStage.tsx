@@ -15,8 +15,13 @@ export function FarmStage({ stageRef }: FarmStageProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const transformerRef = useRef<Konva.Transformer | null>(null);
   const nodeMapRef = useRef<Map<string, Konva.Group>>(new Map());
+  const pinchStateRef = useRef<{ dist: number; center: { x: number; y: number } } | null>(null);
 
-  const [size, setSize] = useState({ width: 900, height: 640 });
+  const [size, setSize] = useState(() => ({
+    width: typeof window !== "undefined" ? Math.min(window.innerWidth, 900) : 390,
+    height:
+      typeof window !== "undefined" ? Math.max(280, window.innerHeight - 160) : 520,
+  }));
   const [stagePos, setStagePos] = useState({ x: 40, y: 40 });
   const [stageScale, setStageScale] = useState(1);
 
@@ -157,8 +162,9 @@ export function FarmStage({ stageRef }: FarmStageProps) {
     <main
       ref={containerRef}
       data-tour="farm-canvas"
-      className="print:hidden relative flex-1 h-[calc(100vh-56px)] bg-white overflow-hidden select-none"
+      className="print:hidden relative flex-1 min-w-0 h-full bg-white overflow-hidden select-none touch-none"
     >
+      <div className="absolute inset-0 overflow-hidden">
       <Stage
         ref={stageRef}
         width={size.width}
@@ -177,6 +183,50 @@ export function FarmStage({ stageRef }: FarmStageProps) {
           if (e.target === e.target.getStage()) {
             selectTile(null);
           }
+        }}
+        onTap={(e) => {
+          if (e.target === e.target.getStage()) {
+            selectTile(null);
+          }
+        }}
+        onTouchMove={(e) => {
+          const touches = e.evt.touches;
+          if (touches.length !== 2) return;
+          e.evt.preventDefault();
+          const stage = e.target.getStage();
+          if (!stage) return;
+          if (stage.isDragging()) stage.stopDrag();
+
+          const rect = stage.container().getBoundingClientRect();
+          const p1 = { x: touches[0].clientX - rect.left, y: touches[0].clientY - rect.top };
+          const p2 = { x: touches[1].clientX - rect.left, y: touches[1].clientY - rect.top };
+          const center = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+          const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+
+          const prev = pinchStateRef.current;
+          if (!prev) {
+            pinchStateRef.current = { dist, center };
+            return;
+          }
+          if (prev.dist <= 0) return;
+
+          const oldScale = stageScale;
+          const nextScale = Math.min(3, Math.max(0.25, oldScale * (dist / prev.dist)));
+          const pointTo = {
+            x: (center.x - stagePos.x) / oldScale,
+            y: (center.y - stagePos.y) / oldScale,
+          };
+          const dx = center.x - prev.center.x;
+          const dy = center.y - prev.center.y;
+          setStageScale(nextScale);
+          setStagePos({
+            x: center.x - pointTo.x * nextScale + dx,
+            y: center.y - pointTo.y * nextScale + dy,
+          });
+          pinchStateRef.current = { dist, center };
+        }}
+        onTouchEnd={() => {
+          pinchStateRef.current = null;
         }}
         onWheel={(e) => {
           e.evt.preventDefault();
@@ -238,7 +288,7 @@ export function FarmStage({ stageRef }: FarmStageProps) {
             borderStrokeWidth={2}
             anchorStroke="#1F7A4C"
             anchorFill="#FFFFFF"
-            anchorSize={9}
+            anchorSize={11}
             boundBoxFunc={(oldBox, newBox) =>
               newBox.width < 18 || newBox.height < 18 ? oldBox : newBox
             }
@@ -257,55 +307,60 @@ export function FarmStage({ stageRef }: FarmStageProps) {
           )}
         </Layer>
       </Stage>
+      </div>
 
-      {/* Bottom-Left HUD */}
-      <div className="absolute bottom-4 left-4 bg-white/95 backdrop-blur border border-[#D1E7D8] rounded-xl shadow-sm px-2.5 py-1.5 flex items-center gap-2 text-xs text-[#14261C]">
-        <button
-          type="button"
-          title="Zoom Out"
-          onClick={() => setStageScale((s) => Math.max(0.25, s / 1.15))}
-          className="p-1 hover:bg-[#ECF7F0] rounded-md cursor-pointer"
-        >
-          <Minus className="w-3.5 h-3.5" />
-        </button>
-        <span className="font-mono font-semibold w-11 text-center">
-          {Math.round(stageScale * 100)}%
-        </span>
-        <button
-          type="button"
-          title="Zoom In"
-          onClick={() => setStageScale((s) => Math.min(3, s * 1.15))}
-          className="p-1 hover:bg-[#ECF7F0] rounded-md cursor-pointer"
-        >
-          <Plus className="w-3.5 h-3.5" />
-        </button>
+      {/* Bottom-Left HUD (responsive on mobile) */}
+      <div className="absolute bottom-3 left-2 right-2 sm:right-auto sm:bottom-4 sm:left-4 bg-white/95 backdrop-blur border border-[#D1E7D8] rounded-xl shadow-sm px-2 sm:px-2.5 py-1.5 flex flex-wrap items-center justify-between sm:justify-start gap-1.5 sm:gap-2 text-xs text-[#14261C]">
+        <div className="inline-flex items-center gap-1">
+          <button
+            type="button"
+            title="Zoom Out"
+            onClick={() => setStageScale((s) => Math.max(0.25, s / 1.15))}
+            className="p-1 hover:bg-[#ECF7F0] rounded-md cursor-pointer"
+          >
+            <Minus className="w-3.5 h-3.5" />
+          </button>
+          <span className="font-mono font-semibold w-10 text-center">
+            {Math.round(stageScale * 100)}%
+          </span>
+          <button
+            type="button"
+            title="Zoom In"
+            onClick={() => setStageScale((s) => Math.min(3, s * 1.15))}
+            className="p-1 hover:bg-[#ECF7F0] rounded-md cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+          </button>
+        </div>
 
-        <span className="w-px h-4 bg-[#D1E7D8]" />
+        <span className="hidden sm:inline w-px h-4 bg-[#D1E7D8]" />
 
-        <button
-          type="button"
-          onClick={fitToFarm}
-          className="inline-flex items-center gap-1 px-2 py-1 hover:bg-[#ECF7F0] rounded-md font-medium cursor-pointer"
-        >
-          <Maximize2 className="w-3 h-3 text-[#1F7A4C]" />
-          Fit
-        </button>
+        <div className="inline-flex items-center gap-1">
+          <button
+            type="button"
+            onClick={fitToFarm}
+            className="inline-flex items-center gap-1 px-2 py-1 hover:bg-[#ECF7F0] rounded-md font-medium cursor-pointer"
+          >
+            <Maximize2 className="w-3 h-3 text-[#1F7A4C]" />
+            Fit
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setSnapEnabled(!snapEnabled)}
-          className={`px-2 py-1 rounded-md font-medium cursor-pointer ${
-            snapEnabled
-              ? "bg-[#ECF7F0] text-[#1F7A4C]"
-              : "text-[#4A6355] hover:bg-[#F7FAF8]"
-          }`}
-        >
-          Snap: {snapEnabled ? "On" : "Off"}
-        </button>
+          <button
+            type="button"
+            onClick={() => setSnapEnabled(!snapEnabled)}
+            className={`px-2 py-1 rounded-md font-medium cursor-pointer ${
+              snapEnabled
+                ? "bg-[#ECF7F0] text-[#1F7A4C]"
+                : "text-[#4A6355] hover:bg-[#F7FAF8]"
+            }`}
+          >
+            Snap: {snapEnabled ? "On" : "Off"}
+          </button>
+        </div>
 
-        <span className="w-px h-4 bg-[#D1E7D8]" />
+        <span className="hidden sm:inline w-px h-4 bg-[#D1E7D8]" />
 
-        <span className="font-medium text-[#4A6355] px-1">
+        <span className="font-medium text-[#4A6355] px-1 text-[11px] sm:text-xs">
           {visibleTiles.length} Bed{visibleTiles.length === 1 ? "" : "s"} •{" "}
           {totalPlants} Plants
         </span>

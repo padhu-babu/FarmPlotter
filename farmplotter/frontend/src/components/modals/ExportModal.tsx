@@ -118,10 +118,15 @@ export function ExportModal({ stageRef }: ExportModalProps) {
   ];
 
   return (
-    <div className="print:hidden fixed inset-0 z-50 flex items-center justify-center bg-[#14261C]/35 backdrop-blur-xs p-4">
-      <div className="w-full max-w-[860px] bg-white border border-[#D1E7D8] rounded-2xl shadow-xl overflow-hidden flex flex-col">
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#D1E7D8]">
-          <h2 className="text-base font-semibold text-[#14261C]">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Export and Print Blueprint"
+      className="print:hidden fixed inset-0 z-50 flex items-center justify-center bg-[#14261C]/35 backdrop-blur-xs p-2.5 sm:p-4"
+    >
+      <div className="w-full max-w-[860px] max-h-[92dvh] min-w-0 bg-white border border-[#D1E7D8] rounded-2xl shadow-xl overflow-hidden flex flex-col">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-[#D1E7D8] shrink-0">
+          <h2 className="text-sm sm:text-base font-semibold text-[#14261C]">
             Export &amp; Print Blueprint
           </h2>
           <button
@@ -134,20 +139,20 @@ export function ExportModal({ stageRef }: ExportModalProps) {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12">
+        <div className="grid grid-cols-1 md:grid-cols-12 min-w-0 overflow-y-auto overflow-x-hidden">
           {/* Left 60%: Sheet Preview */}
-          <div className="md:col-span-7 bg-[#F7FAF8] p-5 flex items-center justify-center border-b md:border-b-0 md:border-r border-[#D1E7D8]">
-            <div className="bg-white border border-[#D1E7D8] rounded-lg shadow-sm p-2 w-full flex items-center justify-center">
+          <div className="md:col-span-7 min-w-0 bg-[#F7FAF8] p-3.5 sm:p-5 flex items-center justify-center border-b md:border-b-0 md:border-r border-[#D1E7D8]">
+            <div className="bg-white border border-[#D1E7D8] rounded-lg shadow-sm p-2 w-full min-w-0 flex items-center justify-center overflow-hidden">
               <img
                 src={`data:image/svg+xml;utf8,${encodeURIComponent(previewSvg)}`}
                 alt="Blueprint preview"
-                className="max-h-[400px] w-auto object-contain"
+                className="w-full max-w-full max-h-[220px] sm:max-h-[300px] md:max-h-[400px] h-auto object-contain"
               />
             </div>
           </div>
 
           {/* Right 40%: Controls */}
-          <div className="md:col-span-5 p-5 flex flex-col gap-4 justify-between">
+          <div className="md:col-span-5 min-w-0 p-4 sm:p-5 flex flex-col gap-4 justify-between">
             <div className="flex flex-col gap-4">
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-wide text-[#4A6355] mb-2">

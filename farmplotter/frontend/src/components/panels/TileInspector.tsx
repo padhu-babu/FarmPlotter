@@ -27,7 +27,7 @@ const ALIGNMENTS: { id: EdgeAlignment; label: string }[] = [
   { id: "end", label: "End" },
 ];
 
-export function TileInspector() {
+export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean } = {}) {
   const farm = useFarmStore((s) => s.farm);
   const selectedTileId = useFarmStore((s) => s.selectedTileId);
   const edgeAlignment = useFarmStore((s) => s.edgeAlignment);
@@ -44,6 +44,10 @@ export function TileInspector() {
 
   const tile = farm.tiles.find((t) => t.id === selectedTileId) ?? null;
 
+  const asideClass = mobileDrawer
+    ? "w-full bg-white p-4 flex flex-col gap-4"
+    : "print:hidden w-[320px] shrink-0 bg-white border-l border-[#D1E7D8] h-full overflow-y-auto p-4 flex flex-col gap-4";
+
   if (!tile) {
     const summary = buildCropSummary(farm.tiles);
     const activeBeds = farm.tiles.filter((t) => t.status === "active").length;
@@ -52,17 +56,19 @@ export function TileInspector() {
 
     return (
       <aside
-        data-tour="tile-inspector"
-        className="print:hidden w-[320px] shrink-0 bg-white border-l border-[#D1E7D8] h-[calc(100vh-56px)] overflow-y-auto p-4 flex flex-col gap-4"
+        data-tour={mobileDrawer ? undefined : "tile-inspector"}
+        className={asideClass}
       >
-        <div>
-          <h2 className="text-sm font-semibold text-[#14261C]">
-            Farm Inventory Summary
-          </h2>
-          <p className="text-xs text-[#4A6355] mt-0.5">
-            Click any bed on the map to inspect dimensions and spacing.
-          </p>
-        </div>
+        {!mobileDrawer && (
+          <div>
+            <h2 className="text-sm font-semibold text-[#14261C]">
+              Farm Inventory Summary
+            </h2>
+            <p className="text-xs text-[#4A6355] mt-0.5">
+              Click any bed on the map to inspect dimensions and spacing.
+            </p>
+          </div>
+        )}
 
         <div className="grid grid-cols-3 gap-2">
           <div className="bg-[#F7FAF8] border border-[#D1E7D8] rounded-lg p-2.5 text-center">
@@ -184,19 +190,21 @@ export function TileInspector() {
 
   return (
     <aside
-      data-tour="tile-inspector"
-      className="print:hidden w-[320px] shrink-0 bg-white border-l border-[#D1E7D8] h-[calc(100vh-56px)] overflow-y-auto p-4 flex flex-col gap-4"
+      data-tour={mobileDrawer ? undefined : "tile-inspector"}
+      className={asideClass}
     >
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-[#14261C]">Tile Inspector</h2>
-        <button
-          type="button"
-          onClick={() => selectTile(null)}
-          className="text-xs text-[#4A6355] hover:text-[#1F7A4C] cursor-pointer"
-        >
-          Farm Summary
-        </button>
-      </div>
+      {!mobileDrawer && (
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-[#14261C]">Tile Inspector</h2>
+          <button
+            type="button"
+            onClick={() => selectTile(null)}
+            className="text-xs text-[#4A6355] hover:text-[#1F7A4C] cursor-pointer"
+          >
+            Farm Summary
+          </button>
+        </div>
+      )}
 
       {/* 1. Identity & Status */}
       <section className="flex flex-col gap-2.5 bg-[#F7FAF8] border border-[#D1E7D8] rounded-xl p-3">

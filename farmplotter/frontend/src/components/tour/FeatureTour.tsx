@@ -97,16 +97,18 @@ export function FeatureTour() {
     }
 
     const updateRect = () => {
-      const el = document.querySelector(currentStep.selector!);
-      if (!el) {
+      const candidates = Array.from(
+        document.querySelectorAll(currentStep.selector!)
+      );
+      const visibleEl = candidates.find((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      });
+      if (!visibleEl) {
         setRect(null);
         return;
       }
-      const r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0) {
-        setRect(null);
-        return;
-      }
+      const r = visibleEl.getBoundingClientRect();
       setRect({
         top: Math.max(4, r.top - 4),
         left: Math.max(4, r.left - 4),
@@ -146,26 +148,27 @@ export function FeatureTour() {
         top: "50%",
         left: "50%",
         transform: "translate(-50%, -50%)",
+        width: "min(360px, calc(100vw - 32px))",
       };
     }
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const cardW = Math.min(360, vw - 32);
+    const cardW = Math.min(360, vw - 24);
     const cardH = 220;
 
     let top = rect.top + rect.height + 12;
     if (top + cardH > vh - 16) {
-      top = Math.max(16, rect.top - cardH - 12);
+      top = Math.max(12, rect.top - cardH - 12);
     }
     if (top + cardH > vh - 16) {
-      top = Math.max(16, (vh - cardH) / 2);
+      top = Math.max(12, (vh - cardH) / 2);
     }
 
     let left = rect.left;
-    if (left + cardW > vw - 16) {
-      left = Math.max(16, vw - cardW - 16);
+    if (left + cardW > vw - 12) {
+      left = Math.max(12, vw - cardW - 12);
     }
-    left = Math.max(16, left);
+    left = Math.max(12, left);
 
     return { top, left, width: cardW };
   })();

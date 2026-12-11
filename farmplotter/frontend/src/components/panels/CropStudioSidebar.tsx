@@ -29,7 +29,7 @@ const BOTANICAL_SWATCHES = [
   { name: "Sage Slate", border: "#4A6355", fill: "#F1F5F3" },
 ];
 
-export function CropStudioSidebar() {
+export function CropStudioSidebar({ mobileDrawer = false }: { mobileDrawer?: boolean } = {}) {
   const selectedTileId = useFarmStore((s) => s.selectedTileId);
   const tiles = useFarmStore((s) => s.farm.tiles);
   const updateTileStyle = useFarmStore((s) => s.updateTileStyle);
@@ -60,19 +60,25 @@ export function CropStudioSidebar() {
 
   return (
     <aside
-      data-tour="crop-studio"
-      className="print:hidden w-[280px] shrink-0 bg-[#F7FAF8] border-r border-[#D1E7D8] h-[calc(100vh-56px)] overflow-y-auto p-3.5 flex flex-col gap-4"
+      data-tour={mobileDrawer ? undefined : "crop-studio"}
+      className={
+        mobileDrawer
+          ? "w-full bg-[#F7FAF8] p-3.5 flex flex-col gap-4"
+          : "print:hidden w-[280px] shrink-0 bg-[#F7FAF8] border-r border-[#D1E7D8] h-full overflow-y-auto p-3.5 flex flex-col gap-4"
+      }
     >
-      <div>
-        <h2 className="text-sm font-semibold text-[#14261C]">
-          Crop &amp; Style Studio
-        </h2>
-        <p className="text-xs text-[#4A6355] mt-0.5">
-          {selectedTile
-            ? `Styling "${selectedTile.style.label}"`
-            : "Select a plot tile on the canvas"}
-        </p>
-      </div>
+      {!mobileDrawer && (
+        <div>
+          <h2 className="text-sm font-semibold text-[#14261C]">
+            Crop &amp; Style Studio
+          </h2>
+          <p className="text-xs text-[#4A6355] mt-0.5">
+            {selectedTile
+              ? `Styling "${selectedTile.style.label}"`
+              : "Select a plot tile on the canvas"}
+          </p>
+        </div>
+      )}
 
       {/* Icon Tray */}
       <section className="flex flex-col gap-2">
@@ -165,7 +171,7 @@ export function CropStudioSidebar() {
           </div>
         </div>
 
-        <div className={!selectedTile ? "opacity-50 pointer-events-none" : ""}>
+        <div className={`touch-none ${!selectedTile ? "opacity-50 pointer-events-none" : ""}`}>
           <HexColorPicker
             color={activeColor}
             onChange={(hex) => {
