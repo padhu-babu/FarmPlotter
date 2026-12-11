@@ -9,13 +9,18 @@ import { PIXELS_PER_METER, TileShape } from "./TileShape";
 
 interface FarmStageProps {
   stageRef: React.RefObject<Konva.Stage | null>;
+  mobileSheetOpen?: boolean;
 }
 
-export function FarmStage({ stageRef }: FarmStageProps) {
+export function FarmStage({ stageRef, mobileSheetOpen = false }: FarmStageProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const transformerRef = useRef<Konva.Transformer | null>(null);
   const nodeMapRef = useRef<Map<string, Konva.Group>>(new Map());
   const pinchStateRef = useRef<{ dist: number; center: { x: number; y: number } } | null>(null);
+  const pendingMobileFocusRef = useRef(false);
+  const pendingFullFitRef = useRef(false);
+  const transitionHeightRef = useRef<number>(0);
+  const prevMobileSheetRef = useRef(mobileSheetOpen);
 
   const [size, setSize] = useState(() => ({
     width: typeof window !== "undefined" ? Math.min(window.innerWidth, 900) : 390,
@@ -108,6 +113,84 @@ export function FarmStage({ stageRef }: FarmStageProps) {
       y: size.height / 2 - (minY + contentH / 2) * nextScale,
     });
   }, [visibleTiles, size.width, size.height]);
+
+  const focusSelectedTile = useCallback(() => {
+    const target = visibleTiles.find((t) => t.id === selectedTileId) ?? null;
+    if (!target) {
+      fitToFarm();
+      return;
+    }
+    const minX = target.x_m * PIXELS_PER_METER;
+    const minY = target.y_m * PIXELS_PER_METER;
+    const contentW = Math.max(40, target.width_m * PIXELS_PER_METER);
+    const contentH = Math.max(40, target.height_m * PIXELS_PER_METER);
+    const pad = 28;
+    const nextScale = Math.min(
+      1.35,
+      Math.max(
+        0.25,
+        Math.min((size.width - pad * 2) / contentW, (size.height - pad * 2) / contentH)
+      )
+    );
+    setStageScale(nextScale);
+    setStagePos({
+      x: size.width / 2 - (minX + contentW / 2) * nextScale,
+      y: size.height / 2 - (minY + contentH / 2) * nextScale,
+    });
+  }, [visibleTiles, selectedTileId, size.width, size.height, fitToFarm]);
+
+  useEffect(() => {
+    const wasOpen = prevMobileSheetRef.current;
+    prevMobileSheetRef.current = mobileSheetOpen;
+    if (mobileSheetOpen && !wasOpen) {
+      transitionHeightRef.current = size.height;
+      pendingMobileFocusRef.current = true;
+      pendingFullFitRef.current = false;
+    } else if (!mobileSheetOpen && wasOpen) {
+      transitionHeightRef.current = size.height;
+      pendingFullFitRef.current = true;
+      pendingMobileFocusRef.current = false;
+    }
+  }, [mobileSheetOpen, size.height]);
+
+  useEffect(() => {
+    if (mobileSheetOpen && pendingMobileFocusRef.current) {
+      if (size.height !== transitionHeightRef.current) {
+        pendingMobileFocusRef.current = false;
+        focusSelectedTile();
+        return;
+      }
+      const timer = setTimeout(() => {
+        if (pendingMobileFocusRef.current) {
+          pendingMobileFocusRef.current = false;
+          focusSelectedTile();
+        }
+      }, 60);
+      return () => clearTimeout(timer);
+    }
+    if (!mobileSheetOpen && pendingFullFitRef.current) {
+      if (size.height !== transitionHeightRef.current) {
+        pendingFullFitRef.current = false;
+        fitToFarm();
+        return;
+      }
+      const timer = setTimeout(() => {
+        if (pendingFullFitRef.current) {
+          pendingFullFitRef.current = false;
+          fitToFarm();
+        }
+      }, 60);
+      return () => clearTimeout(timer);
+    }
+  }, [mobileSheetOpen, size.width, size.height, focusSelectedTile, fitToFarm]);
+
+  useEffect(() => {
+    if (mobileSheetOpen) {
+      focusSelectedTile();
+    }
+    // Re-center only when switching selected tile while mobile sheet is open
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedTileId]);
 
   useEffect(() => {
     if (fitRequest > 0) fitToFarm();
@@ -309,62 +392,83 @@ export function FarmStage({ stageRef }: FarmStageProps) {
       </Stage>
       </div>
 
-      {/* Bottom-Left HUD (responsive on mobile) */}
-      <div className="absolute bottom-3 left-2 right-2 sm:right-auto sm:bottom-4 sm:left-4 bg-white/95 backdrop-blur border border-[#D1E7D8] rounded-xl shadow-sm px-2 sm:px-2.5 py-1.5 flex flex-wrap items-center justify-between sm:justify-start gap-1.5 sm:gap-2 text-xs text-[#14261C]">
-        <div className="inline-flex items-center gap-1">
+      {/* Canvas HUD: compact pill during mobile split-sheet preview, full HUD otherwise */}
+      {mobileSheetOpen ? (
+        <div className="absolute top-2 right-2 bg-white/95 backdrop-blur border border-[#D1E7D8] rounded-lg shadow-xs px-1.5 py-1 flex items-center gap-1 text-[11px] text-[#14261C]">
           <button
             type="button"
-            title="Zoom Out"
-            onClick={() => setStageScale((s) => Math.max(0.25, s / 1.15))}
-            className="p-1 hover:bg-[#ECF7F0] rounded-md cursor-pointer"
+            onClick={focusSelectedTile}
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 hover:bg-[#ECF7F0] rounded font-medium cursor-pointer"
           >
-            <Minus className="w-3.5 h-3.5" />
+            <Maximize2 className="w-3 h-3 text-[#1F7A4C]" />
+            Focus
           </button>
-          <span className="font-mono font-semibold w-10 text-center">
-            {Math.round(stageScale * 100)}%
-          </span>
-          <button
-            type="button"
-            title="Zoom In"
-            onClick={() => setStageScale((s) => Math.min(3, s * 1.15))}
-            className="p-1 hover:bg-[#ECF7F0] rounded-md cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <span className="hidden sm:inline w-px h-4 bg-[#D1E7D8]" />
-
-        <div className="inline-flex items-center gap-1">
+          <span className="w-px h-3.5 bg-[#D1E7D8]" />
           <button
             type="button"
             onClick={fitToFarm}
-            className="inline-flex items-center gap-1 px-2 py-1 hover:bg-[#ECF7F0] rounded-md font-medium cursor-pointer"
+            className="px-1.5 py-0.5 hover:bg-[#ECF7F0] rounded font-medium cursor-pointer"
           >
-            <Maximize2 className="w-3 h-3 text-[#1F7A4C]" />
-            Fit
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSnapEnabled(!snapEnabled)}
-            className={`px-2 py-1 rounded-md font-medium cursor-pointer ${
-              snapEnabled
-                ? "bg-[#ECF7F0] text-[#1F7A4C]"
-                : "text-[#4A6355] hover:bg-[#F7FAF8]"
-            }`}
-          >
-            Snap: {snapEnabled ? "On" : "Off"}
+            All
           </button>
         </div>
+      ) : (
+        <div className="absolute bottom-3 left-2 right-2 sm:right-auto sm:bottom-4 sm:left-4 bg-white/95 backdrop-blur border border-[#D1E7D8] rounded-xl shadow-sm px-2 sm:px-2.5 py-1.5 flex flex-wrap items-center justify-between sm:justify-start gap-1.5 sm:gap-2 text-xs text-[#14261C]">
+          <div className="inline-flex items-center gap-1">
+            <button
+              type="button"
+              title="Zoom Out"
+              onClick={() => setStageScale((s) => Math.max(0.25, s / 1.15))}
+              className="p-1 hover:bg-[#ECF7F0] rounded-md cursor-pointer"
+            >
+              <Minus className="w-3.5 h-3.5" />
+            </button>
+            <span className="font-mono font-semibold w-10 text-center">
+              {Math.round(stageScale * 100)}%
+            </span>
+            <button
+              type="button"
+              title="Zoom In"
+              onClick={() => setStageScale((s) => Math.min(3, s * 1.15))}
+              className="p-1 hover:bg-[#ECF7F0] rounded-md cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
+          </div>
 
-        <span className="hidden sm:inline w-px h-4 bg-[#D1E7D8]" />
+          <span className="hidden sm:inline w-px h-4 bg-[#D1E7D8]" />
 
-        <span className="font-medium text-[#4A6355] px-1 text-[11px] sm:text-xs">
-          {visibleTiles.length} Bed{visibleTiles.length === 1 ? "" : "s"} •{" "}
-          {totalPlants} Plants
-        </span>
-      </div>
+          <div className="inline-flex items-center gap-1">
+            <button
+              type="button"
+              onClick={fitToFarm}
+              className="inline-flex items-center gap-1 px-2 py-1 hover:bg-[#ECF7F0] rounded-md font-medium cursor-pointer"
+            >
+              <Maximize2 className="w-3 h-3 text-[#1F7A4C]" />
+              Fit
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSnapEnabled(!snapEnabled)}
+              className={`px-2 py-1 rounded-md font-medium cursor-pointer ${
+                snapEnabled
+                  ? "bg-[#ECF7F0] text-[#1F7A4C]"
+                  : "text-[#4A6355] hover:bg-[#F7FAF8]"
+              }`}
+            >
+              Snap: {snapEnabled ? "On" : "Off"}
+            </button>
+          </div>
+
+          <span className="hidden sm:inline w-px h-4 bg-[#D1E7D8]" />
+
+          <span className="font-medium text-[#4A6355] px-1 text-[11px] sm:text-xs">
+            {visibleTiles.length} Bed{visibleTiles.length === 1 ? "" : "s"} •{" "}
+            {totalPlants} Plants
+          </span>
+        </div>
+      )}
     </main>
   );
 }

@@ -111,7 +111,11 @@ export function CropStudioSidebar({ mobileDrawer = false }: { mobileDrawer?: boo
           ))}
         </div>
 
-        <div className="grid grid-cols-5 gap-1.5 max-h-48 overflow-y-auto pr-0.5">
+        <div
+          className={`grid gap-1.5 overflow-y-auto pr-0.5 ${
+            mobileDrawer ? "grid-cols-6 max-h-32" : "grid-cols-5 max-h-48"
+          }`}
+        >
           {filteredIcons.map((item) => {
             const isSelected = selectedTile?.style.iconId === item.iconId;
             return (
@@ -181,7 +185,7 @@ export function CropStudioSidebar({ mobileDrawer = false }: { mobileDrawer?: boo
                 colorTarget === "border" ? { borderColor: hex } : { fillColor: hex }
               );
             }}
-            style={{ width: "100%", height: "130px" }}
+            style={{ width: "100%", height: mobileDrawer ? "108px" : "130px" }}
           />
         </div>
 
