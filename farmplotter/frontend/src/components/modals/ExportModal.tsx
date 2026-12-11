@@ -25,7 +25,7 @@ export function ExportModal({ stageRef }: ExportModalProps) {
   const [showDimensions, setShowDimensions] = useState(true);
   const [showPlanned, setShowPlanned] = useState(true);
   const [showLegend, setShowLegend] = useState(true);
-  const [hideLabels, setHideLabels] = useState(false);
+  const [showLabels, setShowLabels] = useState(true);
 
   const previewSvg = useMemo(
     () =>
@@ -35,18 +35,20 @@ export function ExportModal({ stageRef }: ExportModalProps) {
         showCells,
         showDimensions,
         showPlanned,
-        showLegend,
-        showLabels: !hideLabels,
+        // PDF Page 1 reserves full space for the plot; Page 2 renders the crop legend table.
+        showLegend: format === "pdf" ? false : showLegend,
+        showLabels,
       }),
     [
       farm,
+      format,
       paperSize,
       orientation,
       showCells,
       showDimensions,
       showPlanned,
       showLegend,
-      hideLabels,
+      showLabels,
     ]
   );
 
@@ -88,7 +90,7 @@ export function ExportModal({ stageRef }: ExportModalProps) {
         showDimensions,
         showPlanned,
         showTable: showLegend,
-        showLabels: !hideLabels,
+        showLabels,
       });
       return;
     }
@@ -179,10 +181,10 @@ export function ExportModal({ stageRef }: ExportModalProps) {
                         key={c.id}
                         type="button"
                         onClick={() => setFormat(c.id)}
-                        className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
+                        className={`p-2.5 rounded-xl text-left transition-all cursor-pointer ${
                           active
-                            ? "bg-[#ECF7F0] border-[#1F7A4C] text-[#14261C]"
-                            : "bg-white border-[#D1E7D8] text-[#4A6355] hover:border-[#2E9E63]"
+                            ? "bg-white border-2 border-[#1F7A4C] text-[#14261C] shadow-xs"
+                            : "bg-white border border-[#E2ECE6] text-[#4A6355] hover:border-[#2E9E63]"
                         }`}
                       >
                         <Icon
@@ -207,16 +209,16 @@ export function ExportModal({ stageRef }: ExportModalProps) {
                   <div className="text-[11px] font-semibold uppercase tracking-wide text-[#4A6355] mb-1">
                     Paper Size
                   </div>
-                  <div className="grid grid-cols-2 bg-[#F7FAF8] border border-[#D1E7D8] rounded-lg p-0.5">
+                  <div className="grid grid-cols-2 gap-0.5 bg-[#EFF4F1] border border-[#E2ECE6] rounded-lg p-0.5">
                     {(["a4", "letter"] as const).map((sz) => (
                       <button
                         key={sz}
                         type="button"
                         onClick={() => setPaperSize(sz)}
-                        className={`py-1 text-xs font-medium uppercase rounded-md cursor-pointer ${
+                        className={`py-1 text-xs uppercase rounded-md cursor-pointer transition-all ${
                           paperSize === sz
-                            ? "bg-[#1F7A4C] text-white"
-                            : "text-[#4A6355]"
+                            ? "bg-white text-[#14261C] font-semibold shadow-xs"
+                            : "text-[#4A6355] font-medium hover:text-[#14261C]"
                         }`}
                       >
                         {sz}
@@ -228,16 +230,16 @@ export function ExportModal({ stageRef }: ExportModalProps) {
                   <div className="text-[11px] font-semibold uppercase tracking-wide text-[#4A6355] mb-1">
                     Orientation
                   </div>
-                  <div className="grid grid-cols-2 bg-[#F7FAF8] border border-[#D1E7D8] rounded-lg p-0.5">
+                  <div className="grid grid-cols-2 gap-0.5 bg-[#EFF4F1] border border-[#E2ECE6] rounded-lg p-0.5">
                     {(["landscape", "portrait"] as const).map((ori) => (
                       <button
                         key={ori}
                         type="button"
                         onClick={() => setOrientation(ori)}
-                        className={`py-1 text-[11px] font-medium capitalize rounded-md cursor-pointer ${
+                        className={`py-1 text-[11px] capitalize rounded-md cursor-pointer transition-all ${
                           orientation === ori
-                            ? "bg-[#1F7A4C] text-white"
-                            : "text-[#4A6355]"
+                            ? "bg-white text-[#14261C] font-semibold shadow-xs"
+                            : "text-[#4A6355] font-medium hover:text-[#14261C]"
                         }`}
                       >
                         {ori === "landscape" ? "Land" : "Port"}
@@ -257,9 +259,9 @@ export function ExportModal({ stageRef }: ExportModalProps) {
                   { label: "Include Planned Beds", value: showPlanned, set: setShowPlanned },
                   { label: "Crop Legend & Schedule Table", value: showLegend, set: setShowLegend },
                   {
-                    label: "Hide Bed Labels & Varieties",
-                    value: hideLabels,
-                    set: setHideLabels,
+                    label: "Bed Labels & Varieties",
+                    value: showLabels,
+                    set: setShowLabels,
                   },
                 ].map((opt) => (
                   <label
@@ -275,6 +277,11 @@ export function ExportModal({ stageRef }: ExportModalProps) {
                     <span>{opt.label}</span>
                   </label>
                 ))}
+                {format === "pdf" && showLegend && (
+                  <p className="text-[11px] text-[#4A6355] pl-6 leading-snug">
+                    Exported on Page 2 so Page 1 uses full space for the plot.
+                  </p>
+                )}
               </div>
             </div>
 

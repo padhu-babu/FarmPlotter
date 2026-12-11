@@ -323,11 +323,7 @@ export function computeSubdivision(tile: Tile): SubdivisionResult {
     centerRemainder
   );
 
-  if (pattern === "square") {
-    return sqResult;
-  }
-
-  // Hexagonal staggered packing uses uniform plant-to-plant distance S (gapX_m)
+  // Always compute hexagonal alternatives so UI pattern cards show live plant counts upfront
   const spacingS = Math.max(0.01, gapX_m);
   const hexH = computeHexLattice(
     width_m,
@@ -347,6 +343,21 @@ export function computeSubdivision(tile: Tile): SubdivisionResult {
     centerRemainder,
     true
   );
+
+  if (pattern === "square") {
+    return {
+      ...sqResult,
+      spacingComparison: {
+        squareCount: sqResult.cellCount,
+        hexHorizontalCount: hexH.cellCount,
+        hexVerticalCount: hexV.cellCount,
+        chosenPattern: "square",
+        gainPct: 0,
+      },
+    };
+  }
+
+  // Hexagonal staggered packing uses uniform plant-to-plant distance S (gapX_m)
   const sqHexRef = computeSquareLattice(
     width_m,
     height_m,

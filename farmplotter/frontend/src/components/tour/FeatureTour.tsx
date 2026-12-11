@@ -12,7 +12,7 @@ const HOME_TOUR_STEPS: TourStep[] = [
   {
     title: "Welcome to FarmPlotter Projects",
     description:
-      "Manage multiple farmlands, garden plots, or seasonal layouts as separate projects. Click any farmland card to open its interactive layout planner.",
+      "Manage multiple farmlands, garden plots, or seasonal layouts as separate projects. Cached farmlands open instantly while cloud sync connects in the background.",
     selector: '[data-tour="home-farms-grid"]',
   },
   {
@@ -31,15 +31,15 @@ const HOME_TOUR_STEPS: TourStep[] = [
 
 const EDITOR_TOUR_STEPS: TourStep[] = [
   {
-    title: "Top Bar, Save & Undo/Redo",
+    title: "Top Bar, Calculators & Field Mode",
     description:
-      "Return to all Farmlands, rename your plot, click the Save icon to save immediately with badge confirmation, switch Active/Planned filters or units, and Undo/Redo edits.",
+      "Return to Farmlands, rename your plot, click the Saved pill to force a save anytime, filter All/Active/Planned beds, Undo/Redo, open Soil & Drip Calculators, or toggle Field Mode.",
     selector: '[data-tour="top-bar"]',
   },
   {
-    title: "Default Tile Settings & New Tile",
+    title: "Plot Settings & New Bed",
     description:
-      "Configure your default bed width, height, and unit here. Both + New Tile, canvas + handles, and right-side Neighbor buttons automatically use these defaults.",
+      "Click the Settings gear icon to configure your global Plot Summary Unit and Default Bed Dimensions/Visibility. Both + New Bed, canvas + handles, and Neighbors use these defaults.",
     selector: '[data-tour="tile-defaults"]',
   },
   {
@@ -49,21 +49,21 @@ const EDITOR_TOUR_STEPS: TourStep[] = [
     selector: '[data-tour="farm-canvas"]',
   },
   {
-    title: "Crop & Style Studio",
+    title: "Crop Catalog, Color Presets & Labels",
     description:
-      "Search crop icons, customize Border and Fill colors (works for both Active and Planned beds!), pick botanical swatches, and edit bed labels and cell icon visibility.",
+      "Browse 1,036+ crops, herbs, trees, bees & farm structures or pick Recent Icons. Apply 2×5 Botanical Color Presets (or expand Custom Color) and customize Bed Labels & icon visibility.",
     selector: '[data-tour="crop-studio"]',
   },
   {
-    title: "Tile Inspector & Subdivision",
+    title: "3-Tab Bed Layout Inspector",
     description:
-      "Enter exact Width, Height, X/Y coordinates, switch between Row × Col or Center Gap plant spacing, add neighbor beds (N/S/E/W), promote Planned beds to Active, or view the Farm Summary.",
+      "Switch Active/Planned status and edit Size (W × H) at the top, then switch between Spacing (Row × Col or Square/Hex-H/Hex-V/Auto Best + Soil & Drip Calc), Schedule (Dates & Bed Notes), and Neighbors (N/S/E/W & X/Y coordinates).",
     selector: '[data-tour="tile-inspector"]',
   },
   {
     title: "Export & Print Blueprints",
     description:
-      "Preview and download print-ready multi-page Vector PDFs (with scale bar, North arrow, cell icons, and colored legend schedule), Vector SVG, High-Res PNG, or Browser Print.",
+      "Preview and download print-ready multi-page Vector PDFs (with scale bar, North arrow, cell icons/hexagons, optional hidden labels, and colored legend schedule), Vector SVG, High-Res PNG, or Browser Print.",
     selector: '[data-tour="export-btn"]',
   },
 ];
