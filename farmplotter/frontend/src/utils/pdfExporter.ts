@@ -277,30 +277,32 @@ export async function buildFarmPDFDoc(
 
     // Bed label with subtle backing pill for readability over cell icons
     const pillBgRgb = blendRgb(WHITE_RGB, tileFillRgb, 0.82);
-    const labelY = tile.ty + Math.min(tile.th * 0.45, 5.2);
-    const labelFontPt = tile.labelFontSize * MM_TO_PT;
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(labelFontPt);
-    const pillW = Math.min(
-      tile.tw - 4,
-      Math.max(10, doc.getTextWidth(tile.label) + 3.6)
-    );
-    const pillH = tile.labelFontSize + 1.4;
-    doc.setFillColor(...pillBgRgb);
-    doc.roundedRect(
-      tile.tx + tile.tw / 2 - pillW / 2,
-      labelY - tile.labelFontSize - 0.15,
-      pillW,
-      pillH,
-      0.8,
-      0.8,
-      "F"
-    );
-    doc.setTextColor(...BRAND_DARK_RGB);
-    doc.text(tile.label, tile.tx + tile.tw / 2, labelY, {
-      align: "center",
-      maxWidth: Math.max(4, tile.tw - 4),
-    });
+    if (tile.showHeader) {
+      const labelY = tile.ty + Math.min(tile.th * 0.45, 5.2);
+      const labelFontPt = tile.labelFontSize * MM_TO_PT;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(labelFontPt);
+      const pillW = Math.min(
+        tile.tw - 4,
+        Math.max(10, doc.getTextWidth(tile.label) + 3.6)
+      );
+      const pillH = tile.labelFontSize + 1.4;
+      doc.setFillColor(...pillBgRgb);
+      doc.roundedRect(
+        tile.tx + tile.tw / 2 - pillW / 2,
+        labelY - tile.labelFontSize - 0.15,
+        pillW,
+        pillH,
+        0.8,
+        0.8,
+        "F"
+      );
+      doc.setTextColor(...BRAND_DARK_RGB);
+      doc.text(tile.label, tile.tx + tile.tw / 2, labelY, {
+        align: "center",
+        maxWidth: Math.max(4, tile.tw - 4),
+      });
+    }
 
     // Internal bottom dimension callout
     if (tile.dimText) {

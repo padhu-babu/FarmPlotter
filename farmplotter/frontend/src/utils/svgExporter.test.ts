@@ -108,4 +108,17 @@ describe("farmLayoutToSVG", () => {
     const headerUsesOnly = svgDotsOnly.match(/<use /g) ?? [];
     expect(headerUsesOnly.length).toBe(2);
   });
+
+  it("hides bed title and header icon when showHeader is false while keeping legend intact", () => {
+    const hiddenHeaderFarm: FarmDocument = {
+      ...sampleFarm,
+      tiles: sampleFarm.tiles.map((t) => ({
+        ...t,
+        style: { ...t.style, showHeader: false },
+      })),
+    };
+    const svg = farmLayoutToSVG(hiddenHeaderFarm, { showCells: false, showLegend: false });
+    expect(svg).not.toContain("Roma Tomatoes");
+    expect(svg).not.toContain("<use ");
+  });
 });

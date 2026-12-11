@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type Konva from "konva";
-import { Circle, Group, Image as KonvaImage, Line, Rect, Text } from "react-konva";
+import { Circle, Group, Image as KonvaImage, Rect, Text } from "react-konva";
 import { computeSubdivision, formatDimension } from "../../utils/geometry";
 import { loadCropIconImage } from "../../utils/cropIcons";
 import type { Tile } from "../../types/farm";
@@ -50,12 +50,8 @@ export function TileShape({
     return () => registerNode(tile.id, null);
   }, [tile.id, registerNode]);
 
-  const fillColor = tile.status === "planned" ? "#ECF7F0" : tile.style.fillColor;
-  const borderColor = isOverlapping
-    ? "#DC2626"
-    : tile.status === "planned"
-      ? "#4CAF7D"
-      : tile.style.borderColor;
+  const fillColor = tile.style.fillColor;
+  const borderColor = isOverlapping ? "#DC2626" : tile.style.borderColor;
 
   const fontSize =
     tile.style.labelFontSize === "sm"
@@ -187,59 +183,53 @@ export function TileShape({
           </Group>
         )}
 
-        {/* Header Icon + Title */}
-        {iconImage && widthPx >= 50 && heightPx >= 36 && (
-          <KonvaImage
-            image={iconImage}
-            x={widthPx - 26}
-            y={6}
-            width={18}
-            height={18}
-            listening={false}
-          />
-        )}
+        {/* Header Icon + Title + Variety */}
+        {tile.style.showHeader !== false && (
+          <>
+            {iconImage && widthPx >= 50 && heightPx >= 36 && (
+              <KonvaImage
+                image={iconImage}
+                x={widthPx - 26}
+                y={6}
+                width={18}
+                height={18}
+                listening={false}
+              />
+            )}
 
-        <Group x={8} y={tile.status === "planned" ? 26 : 8} listening={false}>
-          <Rect
-            width={Math.max(20, widthPx - 38)}
-            height={tile.style.variety ? 30 : 18}
-            fill="#FFFFFF"
-            opacity={0.78}
-            cornerRadius={4}
-          />
-          <Text
-            x={4}
-            y={2}
-            width={Math.max(16, widthPx - 46)}
-            text={tile.style.label}
-            fontSize={fontSize}
-            fontStyle="bold"
-            fill="#14261C"
-            ellipsis
-            wrap="none"
-          />
-          {tile.style.variety && (
-            <Text
-              x={4}
-              y={fontSize + 4}
-              width={Math.max(16, widthPx - 46)}
-              text={tile.style.variety}
-              fontSize={10}
-              fill="#4A6355"
-              ellipsis
-              wrap="none"
-            />
-          )}
-        </Group>
-
-        {/* Bottom Plant Count Badge */}
-        {widthPx >= 64 && heightPx >= 48 && (
-          <Line
-            points={[0, heightPx - 20, widthPx, heightPx - 20]}
-            stroke="#D1E7D8"
-            strokeWidth={1}
-            listening={false}
-          />
+            <Group x={8} y={tile.status === "planned" ? 26 : 8} listening={false}>
+              <Rect
+                width={Math.max(20, widthPx - 38)}
+                height={tile.style.variety ? 30 : 18}
+                fill="#FFFFFF"
+                opacity={0.78}
+                cornerRadius={4}
+              />
+              <Text
+                x={4}
+                y={2}
+                width={Math.max(16, widthPx - 46)}
+                text={tile.style.label}
+                fontSize={fontSize}
+                fontStyle="bold"
+                fill="#14261C"
+                ellipsis
+                wrap="none"
+              />
+              {tile.style.variety && (
+                <Text
+                  x={4}
+                  y={fontSize + 4}
+                  width={Math.max(16, widthPx - 46)}
+                  text={tile.style.variety}
+                  fontSize={10}
+                  fill="#4A6355"
+                  ellipsis
+                  wrap="none"
+                />
+              )}
+            </Group>
+          </>
         )}
       </Group>
 

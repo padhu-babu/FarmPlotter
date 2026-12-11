@@ -107,9 +107,13 @@ export function farmLayoutToSVG(
           ${cellsSvg}
           ${statusBadge}
           ${tile.showIcon ? `<use href="#${iconSymId}" x="${(tile.tx + tile.tw - tile.iconSize - 1.2).toFixed(2)}" y="${(tile.ty + 1.0).toFixed(2)}" width="${tile.iconSize.toFixed(2)}" height="${tile.iconSize.toFixed(2)}"/>` : ""}
-          <rect x="${pillX.toFixed(2)}" y="${pillY.toFixed(2)}" width="${pillW.toFixed(2)}" height="${pillH.toFixed(2)}" rx="0.8" fill="#FFFFFF" fill-opacity="0.82"/>
-          <text x="${(tile.tx + tile.tw / 2).toFixed(2)}" y="${labelY.toFixed(2)}" text-anchor="middle"
-                font-family="Inter, sans-serif" font-size="${tile.labelFontSize.toFixed(2)}" font-weight="600" fill="#14261C">${escapeXml(tile.label)}</text>
+          ${
+            tile.showHeader
+              ? `<rect x="${pillX.toFixed(2)}" y="${pillY.toFixed(2)}" width="${pillW.toFixed(2)}" height="${pillH.toFixed(2)}" rx="0.8" fill="#FFFFFF" fill-opacity="0.82"/>
+                 <text x="${(tile.tx + tile.tw / 2).toFixed(2)}" y="${labelY.toFixed(2)}" text-anchor="middle"
+                    font-family="Inter, sans-serif" font-size="${tile.labelFontSize.toFixed(2)}" font-weight="600" fill="#14261C">${escapeXml(tile.label)}</text>`
+              : ""
+          }
           ${
             tile.dimText
               ? `<rect x="${(tile.tx + tile.tw / 2 - dimPillW / 2).toFixed(2)}" y="${(dimY - 2.3).toFixed(2)}" width="${dimPillW.toFixed(2)}" height="3.0" rx="0.6" fill="#FFFFFF" fill-opacity="0.82"/>

@@ -6,6 +6,8 @@ import type { EdgeAlignment, EdgeDirection, Tile } from "../../types/farm";
 
 interface EdgeAddHandlesProps {
   tile: Tile;
+  defaultWidth_m: number;
+  defaultHeight_m: number;
   stageScale: number;
   alignment: EdgeAlignment;
   walkwayGap_m: number;
@@ -16,6 +18,8 @@ const EDGES: EdgeDirection[] = ["north", "south", "east", "west"];
 
 export function EdgeAddHandles({
   tile,
+  defaultWidth_m,
+  defaultHeight_m,
   stageScale,
   alignment,
   walkwayGap_m,
@@ -39,12 +43,15 @@ export function EdgeAddHandles({
     east: { cx: x + w + offset, cy: y + h / 2 },
   };
 
+  const previewW = defaultWidth_m * PIXELS_PER_METER;
+  const previewH = defaultHeight_m * PIXELS_PER_METER;
+
   const previewPos = hoveredEdge
     ? snapTileToEdge(
         tile,
         hoveredEdge,
-        tile.width_m,
-        tile.height_m,
+        defaultWidth_m,
+        defaultHeight_m,
         alignment,
         walkwayGap_m
       )
@@ -56,8 +63,8 @@ export function EdgeAddHandles({
         <Rect
           x={previewPos.x_m * PIXELS_PER_METER}
           y={previewPos.y_m * PIXELS_PER_METER}
-          width={w}
-          height={h}
+          width={previewW}
+          height={previewH}
           fill="#ECF7F0"
           opacity={0.65}
           stroke="#2E9E63"

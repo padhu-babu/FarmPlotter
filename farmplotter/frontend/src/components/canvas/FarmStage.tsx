@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type Konva from "konva";
 import { Layer, Line, Stage, Transformer } from "react-konva";
 import { Maximize2, Minus, Plus } from "lucide-react";
-import { useFarmStore } from "../../store/useFarmStore";
+import { getEffectiveDefaultTile, useFarmStore } from "../../store/useFarmStore";
 import { computeSubdivision, hasTileOverlap, toMeters } from "../../utils/geometry";
 import { EdgeAddHandles } from "./EdgeAddHandles";
 import { PIXELS_PER_METER, TileShape } from "./TileShape";
@@ -146,6 +146,7 @@ export function FarmStage({ stageRef }: FarmStageProps) {
 
   const selectedTile =
     visibleTiles.find((t) => t.id === selectedTileId) ?? null;
+  const defaultTile = getEffectiveDefaultTile(farm);
 
   const totalPlants = useMemo(
     () => visibleTiles.reduce((sum, t) => sum + computeSubdivision(t).cellCount, 0),
@@ -155,6 +156,7 @@ export function FarmStage({ stageRef }: FarmStageProps) {
   return (
     <main
       ref={containerRef}
+      data-tour="farm-canvas"
       className="print:hidden relative flex-1 h-[calc(100vh-56px)] bg-white overflow-hidden select-none"
     >
       <Stage
@@ -245,6 +247,8 @@ export function FarmStage({ stageRef }: FarmStageProps) {
           {selectedTile && (
             <EdgeAddHandles
               tile={selectedTile}
+              defaultWidth_m={defaultTile.width_m}
+              defaultHeight_m={defaultTile.height_m}
               stageScale={stageScale}
               alignment={edgeAlignment}
               walkwayGap_m={walkwayGap_m}

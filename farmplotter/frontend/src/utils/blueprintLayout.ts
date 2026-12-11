@@ -46,6 +46,7 @@ export interface BlueprintTileLayout {
   border: string;
   isPlanned: boolean;
   label: string;
+  showHeader: boolean;
   iconId?: string;
   showIcon: boolean;
   iconSize: number;
@@ -91,12 +92,12 @@ export function getTileRenderColors(tile: Tile): {
   fillColor: string;
   borderColor: string;
 } {
-  if (tile.status === "planned") {
-    return { fillColor: "#ECF7F0", borderColor: "#4CAF7D" };
-  }
   return {
     fillColor: safeHex(tile.style.fillColor, "#ECF7F0"),
-    borderColor: safeHex(tile.style.borderColor, "#1F7A4C"),
+    borderColor: safeHex(
+      tile.style.borderColor,
+      tile.status === "planned" ? "#4CAF7D" : "#1F7A4C"
+    ),
   };
 }
 
@@ -255,8 +256,9 @@ export function computeBlueprintLayout(
         })
       : [];
 
+    const showHeader = tile.style.showHeader !== false;
     const iconSize = Math.min(4.2, Math.max(2.4, Math.min(tw, th) * 0.22));
-    const showIcon = tw >= 10 && th >= 8;
+    const showIcon = showHeader && tw >= 10 && th >= 8;
     const labelFontSize = Math.min(3.2, Math.max(1.8, tw * 0.09));
     const dimText =
       showDimensions && tile.style.showDimensions && th >= 7
@@ -276,6 +278,7 @@ export function computeBlueprintLayout(
       border: borderColor,
       isPlanned,
       label: tile.style.label,
+      showHeader,
       iconId: tile.style.iconId,
       showIcon,
       iconSize,

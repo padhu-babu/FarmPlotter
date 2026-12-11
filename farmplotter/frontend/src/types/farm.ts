@@ -35,6 +35,7 @@ export interface TileStyle {
   labelFontSize: "sm" | "md" | "lg";
   showCellIcons: boolean;
   showDimensions: boolean;
+  showHeader?: boolean;
 }
 
 export interface Tile {
@@ -63,6 +64,15 @@ export interface CropPreset {
   defaultUnit: LengthUnit;
 }
 
+export interface DefaultTileSettings {
+  width_m: number;
+  height_m: number;
+  displayUnit: LengthUnit;
+  showCellIcons?: boolean;
+  showDimensions?: boolean;
+  showHeader?: boolean;
+}
+
 export interface FarmSummaryItem {
   id: string;
   name: string;
@@ -75,6 +85,7 @@ export interface FarmDocument {
   schemaVersion: "1.0.0";
   name: string;
   defaultUnit: LengthUnit;
+  defaultTile?: DefaultTileSettings;
   revision: number;
   createdAt: string;
   updatedAt: string;

@@ -156,13 +156,13 @@ describe("buildFarmPDFDoc", () => {
     expect(rawPdf).toContain("Total Beds: 2");
   });
 
-  it("uses rendered planned colors for planned crop legend rows", () => {
+  it("preserves custom colors for planned crop legend rows", () => {
     const summary = buildCropSummary(testFarm.tiles);
     const plannedRow = summary.find((r) => r.status === "planned");
     const lemonRow = summary.find((r) => r.label === "Lemon");
 
-    expect(plannedRow?.fillColor).toBe("#ECF7F0");
-    expect(plannedRow?.borderColor).toBe("#4CAF7D");
+    expect(plannedRow?.fillColor).toBe("#FDE8E8");
+    expect(plannedRow?.borderColor).toBe("#E5534B");
     expect(lemonRow?.fillColor).toBe("#FEF9C3");
     expect(lemonRow?.borderColor).toBe("#CA8A04");
   });

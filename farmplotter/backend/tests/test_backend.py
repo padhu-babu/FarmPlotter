@@ -124,3 +124,30 @@ def test_concurrent_saves_do_not_corrupt_json_or_lose_crops(repo: JsonFileReposi
     ids = {c.id for c in repo.list_crop_presets()}
     for i in range(15):
         assert f"custom_{i}" in ids
+
+
+def test_persists_default_tile_settings(client):
+    payload = {
+        "name": "Orchard",
+        "defaultUnit": "m",
+        "defaultTile": {
+            "width_m": 6.0,
+            "height_m": 2.0,
+            "displayUnit": "m",
+            "showCellIcons": True,
+            "showDimensions": True,
+            "showHeader": False,
+        },
+        "tiles": [],
+    }
+    res = client.put("/api/v1/farms/orchard", json=payload)
+    assert res.status_code == 200
+    saved = res.get_json()
+    assert saved["defaultTile"] == {
+        "width_m": 6.0,
+        "height_m": 2.0,
+        "displayUnit": "m",
+        "showCellIcons": True,
+        "showDimensions": True,
+        "showHeader": False,
+    }

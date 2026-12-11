@@ -46,6 +46,7 @@ class TileStyle(BaseModel):
     labelFontSize: Literal["sm", "md", "lg"] = "md"
     showCellIcons: bool = True
     showDimensions: bool = True
+    showHeader: bool = True
 
 
 class TileModel(BaseModel):
@@ -74,11 +75,21 @@ class CropPreset(BaseModel):
     defaultUnit: LengthUnit = "ft"
 
 
+class DefaultTileSettings(BaseModel):
+    width_m: float = Field(default=3.048, gt=0.01, le=5000.0)
+    height_m: float = Field(default=1.2192, gt=0.01, le=5000.0)
+    displayUnit: LengthUnit = "ft"
+    showCellIcons: bool = True
+    showDimensions: bool = True
+    showHeader: bool = True
+
+
 class FarmDocument(BaseModel):
     id: str = Field(pattern=SAFE_ID_PATTERN)
     schemaVersion: Literal["1.0.0"] = "1.0.0"
     name: str = Field(min_length=1, max_length=120)
     defaultUnit: LengthUnit = "ft"
+    defaultTile: Optional[DefaultTileSettings] = None
     revision: int = Field(default=1, ge=1)
     createdAt: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     updatedAt: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())

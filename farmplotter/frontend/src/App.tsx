@@ -5,6 +5,9 @@ import { CropStudioSidebar } from "./components/panels/CropStudioSidebar";
 import { TileInspector } from "./components/panels/TileInspector";
 import { FarmStage } from "./components/canvas/FarmStage";
 import { ExportModal } from "./components/modals/ExportModal";
+import { DefaultTileModal } from "./components/modals/DefaultTileModal";
+import { FarmlandsHome } from "./components/home/FarmlandsHome";
+import { FeatureTour } from "./components/tour/FeatureTour";
 import { useFarmStore } from "./store/useFarmStore";
 import { farmLayoutToSVG } from "./utils/svgExporter";
 import { toMeters } from "./utils/geometry";
@@ -12,19 +15,34 @@ import { toMeters } from "./utils/geometry";
 export function App() {
   const stageRef = useRef<Konva.Stage | null>(null);
   const initLoad = useFarmStore((s) => s.initLoad);
+  const activeView = useFarmStore((s) => s.activeView);
   const farm = useFarmStore((s) => s.farm);
   const viewFilter = useFarmStore((s) => s.viewFilter);
   const selectedTileId = useFarmStore((s) => s.selectedTileId);
+  const exportModalOpen = useFarmStore((s) => s.exportModalOpen);
+  const defaultTileModalOpen = useFarmStore((s) => s.defaultTileModalOpen);
+  const tourOpen = useFarmStore((s) => s.tourOpen);
   const updateTile = useFarmStore((s) => s.updateTile);
   const deleteTile = useFarmStore((s) => s.deleteTile);
+  const undo = useFarmStore((s) => s.undo);
+  const redo = useFarmStore((s) => s.redo);
 
   useEffect(() => {
     void initLoad();
   }, [initLoad]);
 
-  // Global keyboard shortcuts: Undo/Redo, Delete, Arrow nudging (NFR-02)
+  // Global keyboard shortcuts in editor: Undo/Redo, Delete, Arrow nudging (NFR-02)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        activeView !== "editor" ||
+        exportModalOpen ||
+        defaultTileModalOpen ||
+        tourOpen
+      ) {
+        return;
+      }
+
       const target = e.target as HTMLElement | null;
       const isInput =
         target?.tagName === "INPUT" ||
@@ -37,15 +55,15 @@ export function App() {
       if (meta && e.key.toLowerCase() === "z") {
         e.preventDefault();
         if (e.shiftKey) {
-          useFarmStore.temporal.getState().redo();
+          redo();
         } else {
-          useFarmStore.temporal.getState().undo();
+          undo();
         }
         return;
       }
       if (meta && e.key.toLowerCase() === "y") {
         e.preventDefault();
-        useFarmStore.temporal.getState().redo();
+        redo();
         return;
       }
 
@@ -77,7 +95,18 @@ export function App() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [farm.tiles, selectedTileId, updateTile, deleteTile]);
+  }, [
+    activeView,
+    exportModalOpen,
+    defaultTileModalOpen,
+    tourOpen,
+    farm.tiles,
+    selectedTileId,
+    updateTile,
+    deleteTile,
+    undo,
+    redo,
+  ]);
 
   const printSvg = useMemo(
     () =>
@@ -90,6 +119,15 @@ export function App() {
     [farm, viewFilter]
   );
 
+  if (activeView === "home") {
+    return (
+      <>
+        <FarmlandsHome />
+        <FeatureTour />
+      </>
+    );
+  }
+
   return (
     <>
       <div className="print:hidden w-screen h-screen overflow-hidden flex flex-col bg-white text-[#14261C]">
@@ -100,6 +138,8 @@ export function App() {
           <TileInspector />
         </div>
         <ExportModal stageRef={stageRef} />
+        <DefaultTileModal />
+        <FeatureTour />
       </div>
 
       {/* Dedicated @media print layout */}

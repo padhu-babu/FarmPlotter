@@ -8,7 +8,8 @@ import {
   Link2,
   Trash2,
 } from "lucide-react";
-import { useFarmStore } from "../../store/useFarmStore";
+import { getEffectiveDefaultTile, useFarmStore } from "../../store/useFarmStore";
+import { NumericInput } from "../common/NumericInput";
 import {
   computeSubdivision,
   formatArea,
@@ -50,7 +51,10 @@ export function TileInspector() {
     const totalPlants = summary.reduce((acc, r) => acc + r.plantCount, 0);
 
     return (
-      <aside className="print:hidden w-[320px] shrink-0 bg-white border-l border-[#D1E7D8] h-[calc(100vh-56px)] overflow-y-auto p-4 flex flex-col gap-4">
+      <aside
+        data-tour="tile-inspector"
+        className="print:hidden w-[320px] shrink-0 bg-white border-l border-[#D1E7D8] h-[calc(100vh-56px)] overflow-y-auto p-4 flex flex-col gap-4"
+      >
         <div>
           <h2 className="text-sm font-semibold text-[#14261C]">
             Farm Inventory Summary
@@ -179,7 +183,10 @@ export function TileInspector() {
   };
 
   return (
-    <aside className="print:hidden w-[320px] shrink-0 bg-white border-l border-[#D1E7D8] h-[calc(100vh-56px)] overflow-y-auto p-4 flex flex-col gap-4">
+    <aside
+      data-tour="tile-inspector"
+      className="print:hidden w-[320px] shrink-0 bg-white border-l border-[#D1E7D8] h-[calc(100vh-56px)] overflow-y-auto p-4 flex flex-col gap-4"
+    >
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-[#14261C]">Tile Inspector</h2>
         <button
@@ -283,12 +290,11 @@ export function TileInspector() {
             <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
               Width ({u})
             </label>
-            <input
-              type="number"
+            <NumericInput
               step="0.25"
-              min="0.1"
-              value={Number(fromMeters(tile.width_m, u).toFixed(2))}
-              onChange={(e) => setDim("width_m", parseFloat(e.target.value))}
+              min={0.1}
+              value={fromMeters(tile.width_m, u)}
+              onChange={(val) => setDim("width_m", val)}
               className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
             />
           </div>
@@ -296,12 +302,11 @@ export function TileInspector() {
             <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
               Height ({u})
             </label>
-            <input
-              type="number"
+            <NumericInput
               step="0.25"
-              min="0.1"
-              value={Number(fromMeters(tile.height_m, u).toFixed(2))}
-              onChange={(e) => setDim("height_m", parseFloat(e.target.value))}
+              min={0.1}
+              value={fromMeters(tile.height_m, u)}
+              onChange={(val) => setDim("height_m", val)}
               className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
             />
           </div>
@@ -309,11 +314,10 @@ export function TileInspector() {
             <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
               X ({u})
             </label>
-            <input
-              type="number"
+            <NumericInput
               step="0.25"
-              value={Number(fromMeters(tile.x_m, u).toFixed(2))}
-              onChange={(e) => setCoord("x_m", parseFloat(e.target.value))}
+              value={fromMeters(tile.x_m, u)}
+              onChange={(val) => setCoord("x_m", val)}
               className="w-full px-2.5 py-1 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
             />
           </div>
@@ -321,11 +325,10 @@ export function TileInspector() {
             <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
               Y ({u})
             </label>
-            <input
-              type="number"
+            <NumericInput
               step="0.25"
-              value={Number(fromMeters(tile.y_m, u).toFixed(2))}
-              onChange={(e) => setCoord("y_m", parseFloat(e.target.value))}
+              value={fromMeters(tile.y_m, u)}
+              onChange={(val) => setCoord("y_m", val)}
               className="w-full px-2.5 py-1 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
             />
           </div>
@@ -375,13 +378,12 @@ export function TileInspector() {
               <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
                 Rows
               </label>
-              <input
-                type="number"
+              <NumericInput
                 min={1}
                 max={200}
+                integer
                 value={tile.subdivision.gridCount.rows}
-                onChange={(e) => {
-                  const rows = Math.max(1, parseInt(e.target.value || "1", 10));
+                onChange={(rows) => {
                   updateTile(tile.id, {
                     subdivision: {
                       ...tile.subdivision,
@@ -396,13 +398,12 @@ export function TileInspector() {
               <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
                 Columns
               </label>
-              <input
-                type="number"
+              <NumericInput
                 min={1}
                 max={200}
+                integer
                 value={tile.subdivision.gridCount.cols}
-                onChange={(e) => {
-                  const cols = Math.max(1, parseInt(e.target.value || "1", 10));
+                onChange={(cols) => {
                   updateTile(tile.id, {
                     subdivision: {
                       ...tile.subdivision,
@@ -421,14 +422,11 @@ export function TileInspector() {
                 <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
                   Gap X ({gapUnit})
                 </label>
-                <input
-                  type="number"
+                <NumericInput
                   step="0.25"
-                  min="0.1"
-                  value={Number(
-                    fromMeters(tile.subdivision.centerGap.gapX_m, gapUnit).toFixed(2)
-                  )}
-                  onChange={(e) => setGap("gapX_m", parseFloat(e.target.value))}
+                  min={0.05}
+                  value={fromMeters(tile.subdivision.centerGap.gapX_m, gapUnit)}
+                  onChange={(val) => setGap("gapX_m", val)}
                   className="w-full px-2 py-1.5 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
                 />
               </div>
@@ -436,14 +434,11 @@ export function TileInspector() {
                 <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
                   Gap Y ({gapUnit})
                 </label>
-                <input
-                  type="number"
+                <NumericInput
                   step="0.25"
-                  min="0.1"
-                  value={Number(
-                    fromMeters(tile.subdivision.centerGap.gapY_m, gapUnit).toFixed(2)
-                  )}
-                  onChange={(e) => setGap("gapY_m", parseFloat(e.target.value))}
+                  min={0.05}
+                  value={fromMeters(tile.subdivision.centerGap.gapY_m, gapUnit)}
+                  onChange={(val) => setGap("gapY_m", val)}
                   className="w-full px-2 py-1.5 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
                 />
               </div>
@@ -518,19 +513,14 @@ export function TileInspector() {
                   <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
                     Margin ({gapUnit})
                   </label>
-                  <input
-                    type="number"
+                  <NumericInput
                     step="0.1"
-                    min="0"
-                    value={Number(
-                      fromMeters(
-                        tile.subdivision.centerGap.customMargin_m,
-                        gapUnit
-                      ).toFixed(2)
+                    min={0}
+                    value={fromMeters(
+                      tile.subdivision.centerGap.customMargin_m,
+                      gapUnit
                     )}
-                    onChange={(e) => {
-                      const val = parseFloat(e.target.value);
-                      if (!Number.isFinite(val) || val < 0) return;
+                    onChange={(val) => {
                       updateTile(tile.id, {
                         subdivision: {
                           ...tile.subdivision,
@@ -583,9 +573,23 @@ export function TileInspector() {
 
       {/* 4. Four-Edge Add Bar */}
       <section className="flex flex-col gap-2 pt-1 border-t border-[#D1E7D8]">
-        <span className="text-xs font-semibold text-[#14261C]">
-          Add Neighbor Tile
-        </span>
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-[#14261C]">
+            Add Neighbor Tile
+          </span>
+          <span className="text-[10px] text-[#4A6355]">
+            Default:{" "}
+            {formatDimension(
+              getEffectiveDefaultTile(farm).width_m,
+              getEffectiveDefaultTile(farm).displayUnit
+            )}{" "}
+            ×{" "}
+            {formatDimension(
+              getEffectiveDefaultTile(farm).height_m,
+              getEffectiveDefaultTile(farm).displayUnit
+            )}
+          </span>
+        </div>
         <div className="grid grid-cols-4 gap-1.5">
           <button
             type="button"
@@ -638,15 +642,11 @@ export function TileInspector() {
             <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
               Walkway ({u})
             </label>
-            <input
-              type="number"
+            <NumericInput
               step="0.25"
-              min="0"
-              value={Number(fromMeters(walkwayGap_m, u).toFixed(2))}
-              onChange={(e) => {
-                const v = parseFloat(e.target.value);
-                if (Number.isFinite(v) && v >= 0) setWalkwayGap(toMeters(v, u));
-              }}
+              min={0}
+              value={fromMeters(walkwayGap_m, u)}
+              onChange={(v) => setWalkwayGap(toMeters(v, u))}
               className="w-full px-2 py-1 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
             />
           </div>

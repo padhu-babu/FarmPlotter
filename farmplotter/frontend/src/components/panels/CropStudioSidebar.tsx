@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { HexColorPicker } from "react-colorful";
-import { Search, Sparkles } from "lucide-react";
+import { Search } from "lucide-react";
 import { useFarmStore } from "../../store/useFarmStore";
 import {
   CROP_ICON_CATALOG,
@@ -32,9 +32,7 @@ const BOTANICAL_SWATCHES = [
 export function CropStudioSidebar() {
   const selectedTileId = useFarmStore((s) => s.selectedTileId);
   const tiles = useFarmStore((s) => s.farm.tiles);
-  const crops = useFarmStore((s) => s.crops);
   const updateTileStyle = useFarmStore((s) => s.updateTileStyle);
-  const applyCropPresetToTile = useFarmStore((s) => s.applyCropPresetToTile);
 
   const selectedTile = tiles.find((t) => t.id === selectedTileId) ?? null;
 
@@ -61,7 +59,10 @@ export function CropStudioSidebar() {
     : "#1F7A4C";
 
   return (
-    <aside className="print:hidden w-[280px] shrink-0 bg-[#F7FAF8] border-r border-[#D1E7D8] h-[calc(100vh-56px)] overflow-y-auto p-3.5 flex flex-col gap-4">
+    <aside
+      data-tour="crop-studio"
+      className="print:hidden w-[280px] shrink-0 bg-[#F7FAF8] border-r border-[#D1E7D8] h-[calc(100vh-56px)] overflow-y-auto p-3.5 flex flex-col gap-4"
+    >
       <div>
         <h2 className="text-sm font-semibold text-[#14261C]">
           Crop &amp; Style Studio
@@ -72,37 +73,6 @@ export function CropStudioSidebar() {
             : "Select a plot tile on the canvas"}
         </p>
       </div>
-
-      {/* Quick Crop Presets (applies spacing + icon + color) */}
-      {selectedTile && crops.length > 0 && (
-        <div className="bg-white border border-[#D1E7D8] rounded-xl p-2.5">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#4A6355] mb-2">
-            <Sparkles className="w-3 h-3 text-[#1F7A4C]" />
-            Quick Crop Presets
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {crops.slice(0, 8).map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => applyCropPresetToTile(selectedTile.id, preset)}
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs border transition-colors cursor-pointer ${
-                  selectedTile.cropPresetId === preset.id
-                    ? "bg-[#ECF7F0] border-[#1F7A4C] text-[#1F7A4C] font-medium"
-                    : "bg-[#F7FAF8] border-[#D1E7D8] text-[#14261C] hover:border-[#2E9E63]"
-                }`}
-              >
-                <img
-                  src={getCropIconDataUri(preset.iconId)}
-                  alt=""
-                  className="w-3.5 h-3.5"
-                />
-                {preset.name}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Icon Tray */}
       <section className="flex flex-col gap-2">
@@ -342,6 +312,20 @@ export function CropStudioSidebar() {
             onChange={(e) =>
               selectedTile &&
               updateTileStyle(selectedTile.id, { showDimensions: e.target.checked })
+            }
+            className="accent-[#1F7A4C] w-4 h-4"
+          />
+        </label>
+
+        <label className="flex items-center justify-between text-xs text-[#14261C] cursor-pointer">
+          <span>Show Title, Variety &amp; Icon</span>
+          <input
+            type="checkbox"
+            disabled={!selectedTile}
+            checked={selectedTile?.style.showHeader ?? true}
+            onChange={(e) =>
+              selectedTile &&
+              updateTileStyle(selectedTile.id, { showHeader: e.target.checked })
             }
             className="accent-[#1F7A4C] w-4 h-4"
           />

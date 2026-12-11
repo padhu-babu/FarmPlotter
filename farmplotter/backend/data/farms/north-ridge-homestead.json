@@ -3,9 +3,9 @@
   "schemaVersion": "1.0.0",
   "name": "Testing",
   "defaultUnit": "ft",
-  "revision": 165,
+  "revision": 221,
   "createdAt": "2026-12-11T04:27:47.447Z",
-  "updatedAt": "2026-12-11T05:21:00.479852+00:00",
+  "updatedAt": "2026-12-11T06:18:36.244064+00:00",
   "tiles": [
     {
       "id": "bed-tomatoes",
@@ -20,7 +20,7 @@
       "expectedHarvestAt": null,
       "notes": null,
       "subdivision": {
-        "mode": "grid_count",
+        "mode": "center_gap",
         "gridCount": {
           "rows": 2,
           "cols": 5
@@ -192,6 +192,44 @@
         "label": "Mango",
         "variety": "Alphonse",
         "iconId": "openmoji:mango",
+        "labelFontSize": "md",
+        "showCellIcons": true,
+        "showDimensions": true
+      }
+    },
+    {
+      "id": "tile_mxikm1fs_gtql",
+      "x_m": 8.0772,
+      "y_m": 1.524,
+      "width_m": 6.5532,
+      "height_m": 3.6576,
+      "displayUnit": "ft",
+      "status": "active",
+      "cropPresetId": null,
+      "plantedAt": null,
+      "expectedHarvestAt": null,
+      "notes": null,
+      "subdivision": {
+        "mode": "center_gap",
+        "gridCount": {
+          "rows": 2,
+          "cols": 4
+        },
+        "centerGap": {
+          "gapX_m": 0.6096,
+          "gapY_m": 0.6096,
+          "displayUnit": "ft",
+          "edgeMarginMode": "half_gap",
+          "customMargin_m": 0.0,
+          "centerRemainder": true
+        }
+      },
+      "style": {
+        "fillColor": "#e5736d",
+        "borderColor": "#580b07",
+        "label": "Watermelon",
+        "variety": "Seeded",
+        "iconId": "openmoji:watermelon",
         "labelFontSize": "md",
         "showCellIcons": true,
         "showDimensions": true

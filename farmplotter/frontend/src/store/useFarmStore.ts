@@ -4,9 +4,11 @@ import { farmClient } from "../api/farmClient";
 import { snapTileToEdge, toMeters } from "../utils/geometry";
 import type {
   CropPreset,
+  DefaultTileSettings,
   EdgeAlignment,
   EdgeDirection,
   FarmDocument,
+  FarmSummaryItem,
   LengthUnit,
   Tile,
   TileStyle,
@@ -14,135 +16,172 @@ import type {
 } from "../types/farm";
 
 const DEFAULT_FARM_ID = "north-ridge-homestead";
+const LOCAL_FARMS_STORAGE_KEY = "farmplotter:farms:v1";
 
-export function createStarterFarm(): FarmDocument {
+export function getFallbackDefaultTile(unit: LengthUnit): DefaultTileSettings {
+  if (unit === "m" || unit === "cm") {
+    return {
+      width_m: 3,
+      height_m: 1.2,
+      displayUnit: unit,
+      showCellIcons: true,
+      showDimensions: true,
+      showHeader: true,
+    };
+  }
+  return {
+    width_m: toMeters(10, "ft"),
+    height_m: toMeters(4, "ft"),
+    displayUnit: unit,
+    showCellIcons: true,
+    showDimensions: true,
+    showHeader: true,
+  };
+}
+
+export function getEffectiveDefaultTile(farm: FarmDocument): DefaultTileSettings {
+  return {
+    ...getFallbackDefaultTile(farm.defaultUnit),
+    ...farm.defaultTile,
+  };
+}
+
+export function createStarterTiles(unit: LengthUnit = "ft"): Tile[] {
+  return [
+    {
+      id: "bed-tomatoes",
+      x_m: 1.5,
+      y_m: 1.5,
+      width_m: toMeters(10, "ft"),
+      height_m: toMeters(4, "ft"),
+      displayUnit: unit,
+      status: "active",
+      cropPresetId: "tomato",
+      plantedAt: "2026-04-12",
+      subdivision: {
+        mode: "center_gap",
+        gridCount: { rows: 2, cols: 5 },
+        centerGap: {
+          gapX_m: toMeters(1.5, "ft"),
+          gapY_m: toMeters(1.5, "ft"),
+          displayUnit: unit,
+          edgeMarginMode: "half_gap",
+          customMargin_m: 0,
+          centerRemainder: true,
+        },
+      },
+      style: {
+        fillColor: "#FEECEB",
+        borderColor: "#E5534B",
+        label: "Roma Tomatoes",
+        variety: "Heirloom",
+        iconId: "openmoji:tomato",
+        labelFontSize: "md",
+        showCellIcons: true,
+        showDimensions: true,
+      },
+    },
+    {
+      id: "bed-basil",
+      x_m: 1.5 + toMeters(10, "ft") + toMeters(2, "ft"),
+      y_m: 1.5,
+      width_m: toMeters(8, "ft"),
+      height_m: toMeters(4, "ft"),
+      displayUnit: unit,
+      status: "planned",
+      cropPresetId: "basil",
+      subdivision: {
+        mode: "center_gap",
+        gridCount: { rows: 2, cols: 4 },
+        centerGap: {
+          gapX_m: toMeters(1, "ft"),
+          gapY_m: toMeters(1, "ft"),
+          displayUnit: unit,
+          edgeMarginMode: "half_gap",
+          customMargin_m: 0,
+          centerRemainder: true,
+        },
+      },
+      style: {
+        fillColor: "#ECF7F0",
+        borderColor: "#4CAF7D",
+        label: "Sweet Basil",
+        variety: "Genovese",
+        iconId: "openmoji:herb",
+        labelFontSize: "md",
+        showCellIcons: true,
+        showDimensions: true,
+      },
+    },
+    {
+      id: "bed-lettuce",
+      x_m: 1.5,
+      y_m: 1.5 + toMeters(4, "ft") + toMeters(2, "ft"),
+      width_m: toMeters(10, "ft"),
+      height_m: toMeters(4, "ft"),
+      displayUnit: unit,
+      status: "active",
+      cropPresetId: "lettuce",
+      plantedAt: "2026-04-02",
+      subdivision: {
+        mode: "grid_count",
+        gridCount: { rows: 2, cols: 6 },
+        centerGap: {
+          gapX_m: toMeters(1, "ft"),
+          gapY_m: toMeters(1, "ft"),
+          displayUnit: unit,
+          edgeMarginMode: "half_gap",
+          customMargin_m: 0,
+          centerRemainder: true,
+        },
+      },
+      style: {
+        fillColor: "#ECF7F0",
+        borderColor: "#2E9E63",
+        label: "Butterhead Lettuce",
+        variety: "Spring Mix",
+        iconId: "openmoji:leafy-green",
+        labelFontSize: "md",
+        showCellIcons: true,
+        showDimensions: true,
+      },
+    },
+  ];
+}
+
+export function createStarterFarm(
+  id = DEFAULT_FARM_ID,
+  name = "North Ridge Homestead",
+  defaultUnit: LengthUnit = "ft",
+  withStarterBeds = true
+): FarmDocument {
   const now = new Date().toISOString();
   return {
-    id: DEFAULT_FARM_ID,
+    id,
     schemaVersion: "1.0.0",
-    name: "North Ridge Homestead",
-    defaultUnit: "ft",
+    name,
+    defaultUnit,
+    defaultTile: getFallbackDefaultTile(defaultUnit),
     revision: 1,
     createdAt: now,
     updatedAt: now,
-    tiles: [
-      {
-        id: "bed-tomatoes",
-        x_m: 1.5,
-        y_m: 1.5,
-        width_m: toMeters(10, "ft"),
-        height_m: toMeters(4, "ft"),
-        displayUnit: "ft",
-        status: "active",
-        cropPresetId: "tomato",
-        plantedAt: "2026-04-12",
-        subdivision: {
-          mode: "center_gap",
-          gridCount: { rows: 2, cols: 5 },
-          centerGap: {
-            gapX_m: toMeters(1.5, "ft"),
-            gapY_m: toMeters(1.5, "ft"),
-            displayUnit: "ft",
-            edgeMarginMode: "half_gap",
-            customMargin_m: 0,
-            centerRemainder: true,
-          },
-        },
-        style: {
-          fillColor: "#FEECEB",
-          borderColor: "#E5534B",
-          label: "Roma Tomatoes",
-          variety: "Heirloom",
-          iconId: "openmoji:tomato",
-          labelFontSize: "md",
-          showCellIcons: true,
-          showDimensions: true,
-        },
-      },
-      {
-        id: "bed-basil",
-        x_m: 1.5 + toMeters(10, "ft") + toMeters(2, "ft"),
-        y_m: 1.5,
-        width_m: toMeters(8, "ft"),
-        height_m: toMeters(4, "ft"),
-        displayUnit: "ft",
-        status: "planned",
-        cropPresetId: "basil",
-        subdivision: {
-          mode: "center_gap",
-          gridCount: { rows: 2, cols: 4 },
-          centerGap: {
-            gapX_m: toMeters(1, "ft"),
-            gapY_m: toMeters(1, "ft"),
-            displayUnit: "ft",
-            edgeMarginMode: "half_gap",
-            customMargin_m: 0,
-            centerRemainder: true,
-          },
-        },
-        style: {
-          fillColor: "#ECF7F0",
-          borderColor: "#4CAF7D",
-          label: "Sweet Basil",
-          variety: "Genovese",
-          iconId: "openmoji:herb",
-          labelFontSize: "md",
-          showCellIcons: true,
-          showDimensions: true,
-        },
-      },
-      {
-        id: "bed-lettuce",
-        x_m: 1.5,
-        y_m: 1.5 + toMeters(4, "ft") + toMeters(2, "ft"),
-        width_m: toMeters(10, "ft"),
-        height_m: toMeters(4, "ft"),
-        displayUnit: "ft",
-        status: "active",
-        cropPresetId: "lettuce",
-        plantedAt: "2026-04-02",
-        subdivision: {
-          mode: "grid_count",
-          gridCount: { rows: 2, cols: 6 },
-          centerGap: {
-            gapX_m: toMeters(1, "ft"),
-            gapY_m: toMeters(1, "ft"),
-            displayUnit: "ft",
-            edgeMarginMode: "half_gap",
-            customMargin_m: 0,
-            centerRemainder: true,
-          },
-        },
-        style: {
-          fillColor: "#ECF7F0",
-          borderColor: "#2E9E63",
-          label: "Butterhead Lettuce",
-          variety: "Spring Mix",
-          iconId: "openmoji:leafy-green",
-          labelFontSize: "md",
-          showCellIcons: true,
-          showDimensions: true,
-        },
-      },
-    ],
+    tiles: withStarterBeds ? createStarterTiles(defaultUnit) : [],
   };
 }
 
 function makeDefaultTile(
   x_m: number,
   y_m: number,
-  width_m: number,
-  height_m: number,
-  unit: LengthUnit
+  defaults: DefaultTileSettings
 ): Tile {
   const id = `tile_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
   return {
     id,
     x_m,
     y_m,
-    width_m,
-    height_m,
-    displayUnit: unit,
+    width_m: defaults.width_m,
+    height_m: defaults.height_m,
+    displayUnit: defaults.displayUnit,
     status: "planned",
     subdivision: {
       mode: "center_gap",
@@ -150,7 +189,7 @@ function makeDefaultTile(
       centerGap: {
         gapX_m: toMeters(1.5, "ft"),
         gapY_m: toMeters(1.5, "ft"),
-        displayUnit: unit,
+        displayUnit: defaults.displayUnit,
         edgeMarginMode: "half_gap",
         customMargin_m: 0,
         centerRemainder: true,
@@ -162,10 +201,81 @@ function makeDefaultTile(
       label: "New Plot",
       iconId: "openmoji:seedling",
       labelFontSize: "md",
-      showCellIcons: true,
-      showDimensions: true,
+      showCellIcons: defaults.showCellIcons ?? true,
+      showDimensions: defaults.showDimensions ?? true,
+      showHeader: defaults.showHeader ?? true,
     },
   };
+}
+
+function slugifyFarmId(name: string, existingIds: Set<string>): string {
+  const base =
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 48) || "farmland";
+  if (!existingIds.has(base)) return base;
+  let idx = 2;
+  while (existingIds.has(`${base}-${idx}`)) idx += 1;
+  return `${base}-${idx}`;
+}
+
+function readLocalFarms(): Record<string, FarmDocument> {
+  if (typeof localStorage === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(LOCAL_FARMS_STORAGE_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as Record<string, FarmDocument>;
+  } catch {
+    return {};
+  }
+}
+
+function writeLocalFarm(farm: FarmDocument): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    const map = readLocalFarms();
+    map[farm.id] = farm;
+    localStorage.setItem(LOCAL_FARMS_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+function deleteLocalFarm(farmId: string): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    const map = readLocalFarms();
+    delete map[farmId];
+    localStorage.setItem(LOCAL_FARMS_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function toSummary(farm: FarmDocument): FarmSummaryItem {
+  return {
+    id: farm.id,
+    name: farm.name,
+    updatedAt: farm.updatedAt,
+    tileCount: farm.tiles.length,
+  };
+}
+
+function syncUrlFarmParam(farmId: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    const url = new URL(window.location.href);
+    if (farmId) {
+      url.searchParams.set("farm", farmId);
+    } else {
+      url.searchParams.delete("farm");
+    }
+    window.history.replaceState({}, "", url.toString());
+  } catch {
+    // Ignore invalid URL environments
+  }
 }
 
 function tintHexWithWhite(hex: string, whiteRatio = 0.86): string {
@@ -182,8 +292,19 @@ function tintHexWithWhite(hex: string, whiteRatio = 0.86): string {
 }
 
 export type SaveState = "idle" | "saving" | "saved" | "offline";
+export type ActiveView = "home" | "editor";
+
+export interface CreateFarmInput {
+  name: string;
+  defaultUnit: LengthUnit;
+  withStarterBeds?: boolean;
+}
 
 export interface FarmStoreState {
+  activeView: ActiveView;
+  farmsList: FarmSummaryItem[];
+  farmsLoading: boolean;
+
   farm: FarmDocument;
   crops: CropPreset[];
   selectedTileId: string | null;
@@ -192,22 +313,40 @@ export interface FarmStoreState {
   edgeAlignment: EdgeAlignment;
   walkwayGap_m: number;
   saveState: SaveState;
+  justSaved: boolean;
+  lastSavedAt: string | null;
   lastError: string | null;
   zoomRequest: number;
   fitRequest: number;
   exportModalOpen: boolean;
+  defaultTileModalOpen: boolean;
+  tourOpen: boolean;
 
   initLoad: () => Promise<void>;
+  loadFarmsList: () => Promise<void>;
+  openFarm: (farmId: string) => Promise<void>;
+  createFarm: (input: CreateFarmInput) => Promise<void>;
+  duplicateFarmById: (farmId: string) => Promise<void>;
+  deleteFarmById: (farmId: string) => Promise<void>;
+  goHome: () => Promise<void>;
+
   setFarmName: (name: string) => void;
   setDefaultUnit: (unit: LengthUnit) => void;
+  setDefaultTile: (patch: Partial<DefaultTileSettings>) => void;
   setViewFilter: (filter: ViewFilter) => void;
   setSnapEnabled: (enabled: boolean) => void;
   setEdgeAlignment: (align: EdgeAlignment) => void;
   setWalkwayGap: (gap_m: number) => void;
   selectTile: (id: string | null) => void;
   setExportModalOpen: (open: boolean) => void;
+  setDefaultTileModalOpen: (open: boolean) => void;
+  setTourOpen: (open: boolean) => void;
   requestFit: () => void;
   requestZoomDelta: (delta: number) => void;
+
+  saveNow: () => Promise<void>;
+  undo: () => void;
+  redo: () => void;
 
   addNewTile: () => void;
   addTileOnEdge: (anchorId: string, edge: EdgeDirection) => void;
@@ -219,11 +358,77 @@ export interface FarmStoreState {
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
+let justSavedTimer: ReturnType<typeof setTimeout> | null = null;
 let isHydrating = false;
+
+function withoutHistory(fn: () => void): void {
+  const temporalState = useFarmStore.temporal.getState();
+  temporalState.pause();
+  isHydrating = true;
+  try {
+    fn();
+  } finally {
+    isHydrating = false;
+    temporalState.resume();
+  }
+}
+
+async function persistFarmDocument(
+  snapshot: FarmDocument,
+  flashFeedback: boolean
+): Promise<void> {
+  writeLocalFarm(snapshot);
+  try {
+    const saved = await farmClient.saveFarm(snapshot);
+    writeLocalFarm(saved);
+    withoutHistory(() => {
+      useFarmStore.setState((cur) => {
+        const nextFarms = cur.farmsList.some((f) => f.id === saved.id)
+          ? cur.farmsList.map((f) => (f.id === saved.id ? toSummary(saved) : f))
+          : [...cur.farmsList, toSummary(saved)];
+        return {
+          farm:
+            cur.farm.id === saved.id
+              ? { ...cur.farm, revision: saved.revision, updatedAt: saved.updatedAt }
+              : cur.farm,
+          farmsList: nextFarms,
+          saveState: "saved",
+          lastSavedAt: saved.updatedAt,
+          justSaved: flashFeedback ? true : cur.justSaved,
+          lastError: null,
+        };
+      });
+    });
+  } catch (err) {
+    const nowIso = new Date().toISOString();
+    useFarmStore.setState((cur) => ({
+      farmsList: cur.farmsList.some((f) => f.id === snapshot.id)
+        ? cur.farmsList.map((f) =>
+            f.id === snapshot.id ? { ...toSummary(snapshot), updatedAt: nowIso } : f
+          )
+        : [...cur.farmsList, { ...toSummary(snapshot), updatedAt: nowIso }],
+      saveState: "offline",
+      justSaved: flashFeedback ? true : cur.justSaved,
+      lastSavedAt: nowIso,
+      lastError: err instanceof Error ? err.message : "Save failed",
+    }));
+  }
+
+  if (flashFeedback) {
+    if (justSavedTimer) clearTimeout(justSavedTimer);
+    justSavedTimer = setTimeout(() => {
+      useFarmStore.setState({ justSaved: false });
+    }, 2500);
+  }
+}
 
 export const useFarmStore = create<FarmStoreState>()(
   temporal(
-    (set) => ({
+    (set, get) => ({
+      activeView: "home",
+      farmsList: [],
+      farmsLoading: false,
+
       farm: createStarterFarm(),
       crops: [],
       selectedTileId: "bed-tomatoes",
@@ -232,55 +437,228 @@ export const useFarmStore = create<FarmStoreState>()(
       edgeAlignment: "center",
       walkwayGap_m: 0,
       saveState: "idle",
+      justSaved: false,
+      lastSavedAt: null,
       lastError: null,
       zoomRequest: 0,
       fitRequest: 0,
       exportModalOpen: false,
+      defaultTileModalOpen: false,
+      tourOpen: false,
 
-      initLoad: async () => {
+      loadFarmsList: async () => {
+        set({ farmsLoading: true });
         try {
-          const [crops, remote] = await Promise.all([
-            farmClient.listCropPresets().catch(() => []),
-            farmClient.getFarm(DEFAULT_FARM_ID).catch(() => null),
-          ]);
-          isHydrating = true;
-          if (remote) {
-            set({
-              farm: remote,
-              crops,
-              selectedTileId: remote.tiles[0]?.id ?? null,
-              saveState: "saved",
-            });
-          } else {
-            const starter = createStarterFarm();
-            set({ farm: starter, crops, selectedTileId: starter.tiles[0]?.id ?? null });
-            try {
-              const saved = await farmClient.saveFarm(starter);
-              set({ farm: saved, saveState: "saved" });
-            } catch {
-              set({ saveState: "offline" });
-            }
-          }
-          useFarmStore.temporal.getState().clear();
-        } finally {
-          isHydrating = false;
+          const remoteFarms = await farmClient.listFarms();
+          set({ farmsList: remoteFarms, farmsLoading: false });
+        } catch {
+          const localMap = readLocalFarms();
+          const summaries = Object.values(localMap).map(toSummary);
+          set({ farmsList: summaries, farmsLoading: false });
         }
       },
 
-      setFarmName: (name) =>
-        set((s) => ({ farm: { ...s.farm, name } })),
+      initLoad: async () => {
+        set({ farmsLoading: true });
+        try {
+          const [crops, remoteFarms] = await Promise.all([
+            farmClient.listCropPresets().catch(() => []),
+            farmClient.listFarms().catch(() => null),
+          ]);
+
+          let farmsList: FarmSummaryItem[];
+          if (remoteFarms !== null) {
+            farmsList = remoteFarms;
+          } else {
+            const localMap = readLocalFarms();
+            if (Object.keys(localMap).length === 0) {
+              const starter = createStarterFarm();
+              writeLocalFarm(starter);
+              farmsList = [toSummary(starter)];
+            } else {
+              farmsList = Object.values(localMap).map(toSummary);
+            }
+          }
+
+          set({ crops, farmsList, farmsLoading: false });
+
+          if (typeof window !== "undefined") {
+            const farmParam = new URLSearchParams(window.location.search).get("farm");
+            if (farmParam) {
+              await get().openFarm(farmParam);
+            }
+          }
+        } catch {
+          set({ farmsLoading: false });
+        }
+      },
+
+      openFarm: async (farmId) => {
+        if (saveTimer) {
+          clearTimeout(saveTimer);
+          saveTimer = null;
+          if (get().activeView === "editor") {
+            await persistFarmDocument(get().farm, false);
+          }
+        }
+
+        const remote = await farmClient.getFarm(farmId).catch(() => null);
+        const local = readLocalFarms()[farmId] ?? null;
+        const target = remote ?? local;
+        if (!target) return;
+
+        const hydrated: FarmDocument = {
+          ...target,
+          defaultTile: target.defaultTile ?? getFallbackDefaultTile(target.defaultUnit),
+        };
+        writeLocalFarm(hydrated);
+        syncUrlFarmParam(hydrated.id);
+
+        withoutHistory(() => {
+          set({
+            farm: hydrated,
+            activeView: "editor",
+            selectedTileId: hydrated.tiles[0]?.id ?? null,
+            saveState: remote ? "saved" : "offline",
+            justSaved: false,
+            lastSavedAt: hydrated.updatedAt,
+            lastError: null,
+          });
+        });
+        useFarmStore.temporal.getState().clear();
+      },
+
+      createFarm: async ({ name, defaultUnit, withStarterBeds = true }) => {
+        if (saveTimer) {
+          clearTimeout(saveTimer);
+          saveTimer = null;
+        }
+        const existingIds = new Set(get().farmsList.map((f) => f.id));
+        const cleanName = name.trim() || "Untitled Farmland";
+        const id = slugifyFarmId(cleanName, existingIds);
+        const doc = createStarterFarm(id, cleanName, defaultUnit, withStarterBeds);
+        writeLocalFarm(doc);
+        syncUrlFarmParam(doc.id);
+
+        withoutHistory(() => {
+          set((s) => ({
+            farm: doc,
+            activeView: "editor",
+            selectedTileId: doc.tiles[0]?.id ?? null,
+            farmsList: [...s.farmsList, toSummary(doc)],
+            saveState: "saving",
+            justSaved: false,
+            lastSavedAt: doc.updatedAt,
+          }));
+        });
+        useFarmStore.temporal.getState().clear();
+        await persistFarmDocument(doc, false);
+      },
+
+      duplicateFarmById: async (farmId) => {
+        const remote = await farmClient.getFarm(farmId).catch(() => null);
+        const src = remote ?? readLocalFarms()[farmId] ?? null;
+        if (!src) return;
+        const existingIds = new Set(get().farmsList.map((f) => f.id));
+        const copyName = `${src.name} (Copy)`;
+        const copyId = slugifyFarmId(copyName, existingIds);
+        const now = new Date().toISOString();
+        const copy: FarmDocument = {
+          ...structuredClone(src),
+          id: copyId,
+          name: copyName,
+          revision: 1,
+          createdAt: now,
+          updatedAt: now,
+        };
+        await persistFarmDocument(copy, false);
+      },
+
+      deleteFarmById: async (farmId) => {
+        deleteLocalFarm(farmId);
+        await farmClient.deleteFarm(farmId).catch(() => {});
+        set((s) => ({
+          farmsList: s.farmsList.filter((f) => f.id !== farmId),
+          ...(s.farm.id === farmId ? { activeView: "home" as ActiveView } : {}),
+        }));
+      },
+
+      goHome: async () => {
+        if (saveTimer) {
+          clearTimeout(saveTimer);
+          saveTimer = null;
+          await persistFarmDocument(get().farm, false);
+        }
+        syncUrlFarmParam(null);
+        set({
+          activeView: "home",
+          exportModalOpen: false,
+          defaultTileModalOpen: false,
+          tourOpen: false,
+        });
+        await get().loadFarmsList();
+      },
+
+      setFarmName: (name) => set((s) => ({ farm: { ...s.farm, name } })),
 
       setDefaultUnit: (defaultUnit) =>
         set((s) => ({ farm: { ...s.farm, defaultUnit } })),
 
+      setDefaultTile: (patch) =>
+        set((s) => {
+          const current = getEffectiveDefaultTile(s.farm);
+          return {
+            farm: {
+              ...s.farm,
+              defaultTile: { ...current, ...patch },
+            },
+          };
+        }),
+
       setViewFilter: (viewFilter) => set({ viewFilter }),
       setSnapEnabled: (snapEnabled) => set({ snapEnabled }),
       setEdgeAlignment: (edgeAlignment) => set({ edgeAlignment }),
-      setWalkwayGap: (walkwayGap_m) => set({ walkwayGap_m: Math.max(0, walkwayGap_m) }),
+      setWalkwayGap: (walkwayGap_m) =>
+        set({ walkwayGap_m: Math.max(0, walkwayGap_m) }),
       selectTile: (selectedTileId) => set({ selectedTileId }),
       setExportModalOpen: (exportModalOpen) => set({ exportModalOpen }),
+      setDefaultTileModalOpen: (defaultTileModalOpen) =>
+        set({ defaultTileModalOpen }),
+      setTourOpen: (tourOpen) => set({ tourOpen }),
       requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
-      requestZoomDelta: (delta) => set((s) => ({ zoomRequest: s.zoomRequest + delta })),
+      requestZoomDelta: (delta) =>
+        set((s) => ({ zoomRequest: s.zoomRequest + delta })),
+
+      saveNow: async () => {
+        if (saveTimer) {
+          clearTimeout(saveTimer);
+          saveTimer = null;
+        }
+        set({ saveState: "saving" });
+        await persistFarmDocument(get().farm, true);
+      },
+
+      undo: () => {
+        const temporalState = useFarmStore.temporal.getState();
+        if (temporalState.pastStates.length === 0) return;
+        temporalState.undo();
+        const tiles = get().farm.tiles;
+        const curSel = get().selectedTileId;
+        if (curSel && !tiles.some((t) => t.id === curSel)) {
+          set({ selectedTileId: tiles[0]?.id ?? null });
+        }
+      },
+
+      redo: () => {
+        const temporalState = useFarmStore.temporal.getState();
+        if (temporalState.futureStates.length === 0) return;
+        temporalState.redo();
+        const tiles = get().farm.tiles;
+        const curSel = get().selectedTileId;
+        if (curSel && !tiles.some((t) => t.id === curSel)) {
+          set({ selectedTileId: tiles[0]?.id ?? null });
+        }
+      },
 
       addNewTile: () =>
         set((s) => {
@@ -293,14 +671,8 @@ export const useFarmStore = create<FarmStoreState>()(
             x_m = maxX + 0.6;
             y_m = minY;
           }
-          const unit = s.farm.defaultUnit;
-          const tile = makeDefaultTile(
-            x_m,
-            y_m,
-            toMeters(10, "ft"),
-            toMeters(4, "ft"),
-            unit
-          );
+          const def = getEffectiveDefaultTile(s.farm);
+          const tile = makeDefaultTile(x_m, y_m, def);
           return {
             farm: { ...s.farm, tiles: [...tiles, tile] },
             selectedTileId: tile.id,
@@ -311,23 +683,16 @@ export const useFarmStore = create<FarmStoreState>()(
         set((s) => {
           const anchor = s.farm.tiles.find((t) => t.id === anchorId);
           if (!anchor) return s;
-          const newW = anchor.width_m;
-          const newH = anchor.height_m;
+          const def = getEffectiveDefaultTile(s.farm);
           const pos = snapTileToEdge(
             anchor,
             edge,
-            newW,
-            newH,
+            def.width_m,
+            def.height_m,
             s.edgeAlignment,
             s.walkwayGap_m
           );
-          const tile = makeDefaultTile(
-            pos.x_m,
-            pos.y_m,
-            newW,
-            newH,
-            anchor.displayUnit
-          );
+          const tile = makeDefaultTile(pos.x_m, pos.y_m, def);
           return {
             farm: { ...s.farm, tiles: [...s.farm.tiles, tile] },
             selectedTileId: tile.id,
@@ -376,10 +741,7 @@ export const useFarmStore = create<FarmStoreState>()(
                       label: preset.name,
                       iconId: preset.iconId,
                       borderColor: preset.defaultColor,
-                      fillColor:
-                        t.status === "planned"
-                          ? "#ECF7F0"
-                          : tintHexWithWhite(preset.defaultColor),
+                      fillColor: tintHexWithWhite(preset.defaultColor),
                     },
                   }
                 : t
@@ -415,32 +777,31 @@ export const useFarmStore = create<FarmStoreState>()(
     {
       partialize: (state) => ({ farm: state.farm }),
       limit: 50,
+      equality: (pastState, currentState) => {
+        const a = pastState.farm;
+        const b = currentState.farm;
+        return (
+          a.id === b.id &&
+          a.name === b.name &&
+          a.defaultUnit === b.defaultUnit &&
+          a.defaultTile === b.defaultTile &&
+          a.tiles === b.tiles
+        );
+      },
     }
   )
 );
 
-// Debounced backend persistence whenever farm document changes
+// Debounced backend persistence whenever farm document changes in editor
 useFarmStore.subscribe((state, prevState) => {
-  if (isHydrating || state.farm === prevState.farm) return;
-  useFarmStore.setState({ saveState: "saving" });
+  if (isHydrating || state.activeView !== "editor" || state.farm === prevState.farm) {
+    return;
+  }
+  useFarmStore.setState({ saveState: "saving", justSaved: false });
   if (saveTimer) clearTimeout(saveTimer);
   const snapshot = state.farm;
-  saveTimer = setTimeout(async () => {
-    try {
-      const saved = await farmClient.saveFarm(snapshot);
-      isHydrating = true;
-      useFarmStore.setState((cur) => ({
-        farm: { ...cur.farm, revision: saved.revision, updatedAt: saved.updatedAt },
-        saveState: "saved",
-        lastError: null,
-      }));
-    } catch (err) {
-      useFarmStore.setState({
-        saveState: "offline",
-        lastError: err instanceof Error ? err.message : "Save failed",
-      });
-    } finally {
-      isHydrating = false;
-    }
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    void persistFarmDocument(snapshot, false);
   }, 600);
 });
