@@ -323,8 +323,10 @@ export interface FarmStoreState {
   exportModalOpen: boolean;
   defaultTileModalOpen: boolean;
   calculatorsModalOpen: boolean;
+  cropCatalogModalOpen: boolean;
   tourOpen: boolean;
   fieldMode: boolean;
+  recentIconIds: string[];
 
   initLoad: () => Promise<void>;
   loadFarmsList: () => Promise<void>;
@@ -345,6 +347,7 @@ export interface FarmStoreState {
   setExportModalOpen: (open: boolean) => void;
   setDefaultTileModalOpen: (open: boolean) => void;
   setCalculatorsModalOpen: (open: boolean) => void;
+  setCropCatalogModalOpen: (open: boolean) => void;
   setTourOpen: (open: boolean) => void;
   setFieldMode: (enabled: boolean) => void;
   requestFit: () => void;
@@ -461,8 +464,17 @@ export const useFarmStore = create<FarmStoreState>()(
       exportModalOpen: false,
       defaultTileModalOpen: false,
       calculatorsModalOpen: false,
+      cropCatalogModalOpen: false,
       tourOpen: false,
       fieldMode: false,
+      recentIconIds: [
+        "openmoji:tomato",
+        "openmoji:carrot",
+        "openmoji:leafy-green",
+        "openmoji:hot-pepper",
+        "openmoji:herb",
+        "openmoji:tractor",
+      ],
 
       loadFarmsList: async () => {
         set({ farmsLoading: true });
@@ -628,6 +640,7 @@ export const useFarmStore = create<FarmStoreState>()(
           exportModalOpen: false,
           defaultTileModalOpen: false,
           calculatorsModalOpen: false,
+          cropCatalogModalOpen: false,
           tourOpen: false,
           fieldMode: false,
         });
@@ -661,6 +674,8 @@ export const useFarmStore = create<FarmStoreState>()(
         set({ defaultTileModalOpen }),
       setCalculatorsModalOpen: (calculatorsModalOpen) =>
         set({ calculatorsModalOpen }),
+      setCropCatalogModalOpen: (cropCatalogModalOpen) =>
+        set({ cropCatalogModalOpen }),
       setTourOpen: (tourOpen) => set({ tourOpen }),
       setFieldMode: (fieldMode) => set({ fieldMode }),
       requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
@@ -746,14 +761,23 @@ export const useFarmStore = create<FarmStoreState>()(
         })),
 
       updateTileStyle: (id, stylePatch) =>
-        set((s) => ({
-          farm: {
-            ...s.farm,
-            tiles: s.farm.tiles.map((t) =>
-              t.id === id ? { ...t, style: { ...t.style, ...stylePatch } } : t
-            ),
-          },
-        })),
+        set((s) => {
+          const nextRecent = stylePatch.iconId
+            ? [
+                stylePatch.iconId,
+                ...s.recentIconIds.filter((r) => r !== stylePatch.iconId),
+              ].slice(0, 6)
+            : s.recentIconIds;
+          return {
+            recentIconIds: nextRecent,
+            farm: {
+              ...s.farm,
+              tiles: s.farm.tiles.map((t) =>
+                t.id === id ? { ...t, style: { ...t.style, ...stylePatch } } : t
+              ),
+            },
+          };
+        }),
 
       applyCropPresetToTile: (id, preset) =>
         set((s) => ({

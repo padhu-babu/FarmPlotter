@@ -15,6 +15,7 @@ import { FarmStage } from "./components/canvas/FarmStage";
 import { ExportModal } from "./components/modals/ExportModal";
 import { DefaultTileModal } from "./components/modals/DefaultTileModal";
 import { BedCalculatorsModal } from "./components/modals/BedCalculatorsModal";
+import { CropCatalogModal } from "./components/modals/CropCatalogModal";
 import { FarmlandsHome } from "./components/home/FarmlandsHome";
 import { FeatureTour } from "./components/tour/FeatureTour";
 import { useFarmStore } from "./store/useFarmStore";
@@ -36,6 +37,7 @@ export function App() {
   const exportModalOpen = useFarmStore((s) => s.exportModalOpen);
   const defaultTileModalOpen = useFarmStore((s) => s.defaultTileModalOpen);
   const calculatorsModalOpen = useFarmStore((s) => s.calculatorsModalOpen);
+  const cropCatalogModalOpen = useFarmStore((s) => s.cropCatalogModalOpen);
   const fieldMode = useFarmStore((s) => s.fieldMode);
   const tourOpen = useFarmStore((s) => s.tourOpen);
   const updateTile = useFarmStore((s) => s.updateTile);
@@ -60,6 +62,7 @@ export function App() {
         exportModalOpen ||
         defaultTileModalOpen ||
         calculatorsModalOpen ||
+        cropCatalogModalOpen ||
         tourOpen
       ) {
         return;
@@ -122,6 +125,7 @@ export function App() {
     exportModalOpen,
     defaultTileModalOpen,
     calculatorsModalOpen,
+    cropCatalogModalOpen,
     fieldMode,
     tourOpen,
     farm.tiles,
@@ -302,6 +306,7 @@ export function App() {
         <ExportModal stageRef={stageRef} />
         <DefaultTileModal />
         <BedCalculatorsModal />
+        <CropCatalogModal />
         <FeatureTour />
       </div>
 
