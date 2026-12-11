@@ -248,4 +248,33 @@ describe("buildFarmPDFDoc", () => {
     const rawPdf = doc.output();
     expect(rawPdf).toContain("h\nS");
   });
+
+  it("uses full Page 1 height for the plot in PDF while keeping legend table on Page 2", async () => {
+    const fullPageLayout = computeBlueprintLayout(testFarm, {
+      paperSize: "a4",
+      orientation: "landscape",
+      showLegend: false,
+    });
+    const inlineLegendLayout = computeBlueprintLayout(testFarm, {
+      paperSize: "a4",
+      orientation: "landscape",
+      showLegend: true,
+    });
+
+    expect(fullPageLayout.tiles[0].th).toBeGreaterThan(
+      inlineLegendLayout.tiles[0].th
+    );
+    expect(fullPageLayout.scaleDenom).toBeLessThan(inlineLegendLayout.scaleDenom);
+
+    const doc = await buildFarmPDFDoc(testFarm, {
+      paperSize: "a4",
+      orientation: "landscape",
+      showTable: true,
+    });
+    expect(doc.getNumberOfPages()).toBe(2);
+    const rawPdf = doc.output();
+    expect(rawPdf).not.toContain("Crop Legend & Planting Summary");
+    expect(rawPdf).toContain("Crop Legend & Schedule on Page 2");
+    expect(rawPdf).toContain("Crop Legend & Planting Schedule");
+  });
 });

@@ -33,13 +33,13 @@ const EDITOR_TOUR_STEPS: TourStep[] = [
   {
     title: "Top Bar, Calculators & Field Mode",
     description:
-      "Switch plots, save immediately, filter Active/Planned beds, Undo/Redo edits, open Soil & Drip Calculators, or toggle Field Mode to lock accidental canvas drags on tablets.",
+      "Return to Farmlands, rename your plot, click the Saved pill to force a save anytime, filter All/Active/Planned beds, Undo/Redo, open Soil & Drip Calculators, or toggle Field Mode.",
     selector: '[data-tour="top-bar"]',
   },
   {
-    title: "Default Tile Settings & New Tile",
+    title: "Plot Settings & New Bed",
     description:
-      "Configure your default bed width, height, and unit here. Both + New Tile, canvas + handles, and right-side Neighbor buttons automatically use these defaults.",
+      "Click the Settings gear icon to configure your global Plot Summary Unit and Default Bed Dimensions/Visibility. Both + New Bed, canvas + handles, and Neighbors use these defaults.",
     selector: '[data-tour="tile-defaults"]',
   },
   {

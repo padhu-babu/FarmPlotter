@@ -97,8 +97,8 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
   const tile = farm.tiles.find((t) => t.id === selectedTileId) ?? null;
 
   const asideClass = mobileDrawer
-    ? "w-full bg-white p-4 flex flex-col gap-4"
-    : "print:hidden w-[320px] shrink-0 bg-white border-l border-[#D1E7D8] h-full overflow-y-auto p-4 flex flex-col gap-4";
+    ? "w-full bg-white p-4 flex flex-col gap-3.5"
+    : "print:hidden w-[320px] shrink-0 bg-white border-l border-[#E2ECE6] h-full overflow-y-auto p-4 flex flex-col gap-3.5";
 
   if (!tile) {
     const summary = buildCropSummary(farm.tiles);
@@ -268,8 +268,8 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
       )}
 
       {/* Pinned Summary Pill + Quick Status + 1-Row Size */}
-      <section className="flex flex-col gap-2 bg-[#F7FAF8] border border-[#D1E7D8] rounded-xl p-2.5">
-        <div className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-[#ECF7F0] border border-[#D1E7D8]">
+      <section className="flex flex-col gap-2.5 bg-[#F6F9F7] border border-[#E2ECE6] rounded-xl p-3">
+        <div className="flex items-center justify-between gap-2 px-1">
           <span className="inline-flex items-center gap-1.5 min-w-0 text-xs font-semibold text-[#14261C]">
             <span
               className="w-2.5 h-2.5 rounded-full shrink-0"
@@ -282,35 +282,45 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-1 bg-white border border-[#D1E7D8] rounded-lg p-0.5">
+        <div className="grid grid-cols-2 gap-0.5 bg-[#EFF4F1] border border-[#E2ECE6] rounded-lg p-0.5">
           <button
             type="button"
             onClick={() => updateTile(tile.id, { status: "active" })}
-            className={`py-1 text-xs font-semibold rounded-md cursor-pointer transition-colors ${
+            className={`py-1 text-xs rounded-md cursor-pointer transition-all inline-flex items-center justify-center gap-1.5 ${
               tile.status === "active"
-                ? "bg-[#1F7A4C] text-white"
-                : "text-[#4A6355] hover:text-[#14261C]"
+                ? "bg-white text-[#14261C] font-semibold shadow-xs"
+                : "text-[#4A6355] font-medium hover:text-[#14261C]"
             }`}
           >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                tile.status === "active" ? "bg-[#1F7A4C]" : "bg-[#4A6355]/40"
+              }`}
+            />
             Active
           </button>
           <button
             type="button"
             onClick={() => updateTile(tile.id, { status: "planned" })}
-            className={`py-1 text-xs font-semibold rounded-md cursor-pointer transition-colors ${
+            className={`py-1 text-xs rounded-md cursor-pointer transition-all inline-flex items-center justify-center gap-1.5 ${
               tile.status === "planned"
-                ? "bg-[#FEF3C7] text-[#B45309]"
-                : "text-[#4A6355] hover:text-[#14261C]"
+                ? "bg-white text-[#B45309] font-semibold shadow-xs"
+                : "text-[#4A6355] font-medium hover:text-[#14261C]"
             }`}
           >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                tile.status === "planned" ? "bg-[#D97706]" : "bg-[#4A6355]/40"
+              }`}
+            />
             Planned
           </button>
         </div>
 
-        <div className="grid grid-cols-7 gap-1.5 items-center">
-          <div className="col-span-3">
-            <label className="block text-[9px] font-medium text-[#4A6355] mb-0.5">
-              Width ({u})
+        <div className="flex items-end gap-1.5">
+          <div className="flex-1 min-w-0">
+            <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
+              Width
             </label>
             <NumericInput
               step="0.25"
@@ -320,9 +330,10 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
               className="w-full px-2 py-1 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
             />
           </div>
-          <div className="col-span-3">
-            <label className="block text-[9px] font-medium text-[#4A6355] mb-0.5">
-              Height ({u})
+          <span className="pb-1.5 text-xs text-[#4A6355] shrink-0">×</span>
+          <div className="flex-1 min-w-0">
+            <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
+              Height
             </label>
             <NumericInput
               step="0.25"
@@ -332,14 +343,17 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
               className="w-full px-2 py-1 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
             />
           </div>
-          <div className="col-span-1 self-end">
+          <div className="w-16 shrink-0">
+            <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
+              Unit
+            </label>
             <select
               aria-label="Tile display unit"
               value={u}
               onChange={(e) =>
                 updateTile(tile.id, { displayUnit: e.target.value as LengthUnit })
               }
-              className="w-full px-1 py-1 text-xs font-medium bg-white border border-[#D1E7D8] rounded-lg text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
+              className="w-full px-1.5 py-1 text-xs font-medium bg-white border border-[#D1E7D8] rounded-lg text-[#14261C] focus:outline-none focus:border-[#1F7A4C]"
             >
               {UNITS.map((unit) => (
                 <option key={unit} value={unit}>
@@ -355,7 +369,7 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
       <div
         role="tablist"
         aria-label="Inspector sections"
-        className="grid grid-cols-3 gap-1 bg-[#F7FAF8] border border-[#D1E7D8] rounded-xl p-1"
+        className="grid grid-cols-3 gap-0.5 bg-[#EFF4F1] border border-[#E2ECE6] rounded-lg p-0.5"
       >
         {(
           [
@@ -370,10 +384,10 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
             role="tab"
             aria-selected={inspectorTab === tabItem.id}
             onClick={() => setInspectorTab(tabItem.id)}
-            className={`py-1.5 text-xs font-semibold rounded-lg cursor-pointer transition-colors ${
+            className={`py-1 text-xs rounded-md cursor-pointer transition-all ${
               inspectorTab === tabItem.id
-                ? "bg-white text-[#1F7A4C] shadow-xs border border-[#D1E7D8]"
-                : "text-[#4A6355] hover:text-[#14261C]"
+                ? "bg-white text-[#14261C] font-semibold shadow-xs"
+                : "text-[#4A6355] font-medium hover:text-[#14261C]"
             }`}
           >
             {tabItem.label}
@@ -382,9 +396,9 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
       </div>
 
       {inspectorTab === "spacing" && (
-        <section className="flex flex-col gap-2.5 bg-[#F7FAF8] border border-[#D1E7D8] rounded-xl p-3">
+        <section className="flex flex-col gap-2.5 bg-[#F6F9F7] border border-[#E2ECE6] rounded-xl p-3">
 
-        <div className="grid grid-cols-2 border-b border-[#D1E7D8] text-xs font-semibold">
+        <div className="grid grid-cols-2 gap-0.5 bg-[#EFF4F1] border border-[#E2ECE6] rounded-lg p-0.5 text-xs">
           <button
             type="button"
             onClick={() =>
@@ -392,10 +406,10 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
                 subdivision: { ...tile.subdivision, mode: "grid_count" },
               })
             }
-            className={`pb-2 cursor-pointer border-b-2 transition-colors ${
+            className={`py-1 rounded-md cursor-pointer transition-all ${
               tile.subdivision.mode === "grid_count"
-                ? "border-[#1F7A4C] text-[#1F7A4C]"
-                : "border-transparent text-[#4A6355]"
+                ? "bg-white text-[#14261C] font-semibold shadow-xs"
+                : "text-[#4A6355] font-medium hover:text-[#14261C]"
             }`}
           >
             Row × Col
@@ -407,13 +421,13 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
                 subdivision: { ...tile.subdivision, mode: "center_gap" },
               })
             }
-            className={`pb-2 cursor-pointer border-b-2 transition-colors ${
+            className={`py-1 rounded-md cursor-pointer transition-all ${
               tile.subdivision.mode === "center_gap"
-                ? "border-[#1F7A4C] text-[#1F7A4C]"
-                : "border-transparent text-[#4A6355]"
+                ? "bg-white text-[#14261C] font-semibold shadow-xs"
+                : "text-[#4A6355] font-medium hover:text-[#14261C]"
             }`}
           >
-            Center Gap
+            Plant Spacing
           </button>
         </div>
 
@@ -516,10 +530,10 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
                               },
                             });
                           }}
-                          className={`py-1.5 px-1 rounded-lg border flex flex-col items-center gap-0.5 text-[10px] font-semibold cursor-pointer transition-colors ${
+                          className={`py-1.5 px-1 rounded-lg flex flex-col items-center gap-0.5 text-[10px] font-semibold cursor-pointer transition-all ${
                             active
-                              ? "bg-[#ECF7F0] border-[#1F7A4C] text-[#1F7A4C]"
-                              : "bg-white border-[#D1E7D8] text-[#4A6355] hover:border-[#2E9E63] hover:text-[#14261C]"
+                              ? "bg-white border-2 border-[#1F7A4C] text-[#14261C] shadow-xs"
+                              : "bg-white border border-[#E2ECE6] text-[#4A6355] hover:border-[#2E9E63] hover:text-[#14261C]"
                           }`}
                         >
                           <PatternGlyph pattern={p.id} />
@@ -808,7 +822,7 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
       )}
 
       {inspectorTab === "schedule" && (
-        <section className="flex flex-col gap-3 bg-[#F7FAF8] border border-[#D1E7D8] rounded-xl p-3">
+        <section className="flex flex-col gap-3 bg-[#F6F9F7] border border-[#E2ECE6] rounded-xl p-3">
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
@@ -872,7 +886,7 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
       )}
 
       {inspectorTab === "neighbors" && (
-        <section className="flex flex-col gap-3 bg-[#F7FAF8] border border-[#D1E7D8] rounded-xl p-3">
+        <section className="flex flex-col gap-3 bg-[#F6F9F7] border border-[#E2ECE6] rounded-xl p-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-[#14261C]">
               Add Neighbor Bed

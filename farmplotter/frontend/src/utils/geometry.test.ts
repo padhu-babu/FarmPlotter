@@ -219,4 +219,17 @@ describe("hexagonal & auto-best spacing", () => {
     expect(flat[0].x).toBeCloseTo(15, 6); // right vertex
     expect(flat[0].y).toBeCloseTo(10, 6);
   });
+
+  it("populates hex comparison counts upfront even when pattern is square", () => {
+    const res = computeSubdivision(makeHexTile(10, 4, 0.75, "square"));
+    expect(res.cellCount).toBe(65);
+    expect(res.cells.every((c) => !c.isHex)).toBe(true);
+    expect(res.spacingComparison).toEqual({
+      squareCount: 65,
+      hexHorizontalCount: 75,
+      hexVerticalCount: 68,
+      chosenPattern: "square",
+      gainPct: 0,
+    });
+  });
 });

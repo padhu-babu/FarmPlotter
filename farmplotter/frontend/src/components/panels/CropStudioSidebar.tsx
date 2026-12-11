@@ -46,14 +46,14 @@ export function CropStudioSidebar({ mobileDrawer = false }: { mobileDrawer?: boo
       data-tour={mobileDrawer ? undefined : "crop-studio"}
       className={
         mobileDrawer
-          ? "w-full bg-[#F7FAF8] p-3.5 flex flex-col gap-4"
-          : "print:hidden w-[280px] shrink-0 bg-[#F7FAF8] border-r border-[#D1E7D8] h-full overflow-y-auto p-3.5 flex flex-col gap-4"
+          ? "w-full bg-white p-3.5 flex flex-col gap-3.5"
+          : "print:hidden w-[280px] shrink-0 bg-white border-r border-[#E2ECE6] h-full overflow-y-auto p-3.5 flex flex-col gap-3.5"
       }
     >
       {!mobileDrawer && (
         <div>
           <h2 className="text-sm font-semibold text-[#14261C]">
-            Crop &amp; Style Studio
+            Crop &amp; Style
           </h2>
           <p className="text-xs text-[#4A6355] mt-0.5">
             {selectedTile
@@ -64,7 +64,7 @@ export function CropStudioSidebar({ mobileDrawer = false }: { mobileDrawer?: boo
       )}
 
       {/* Crop & Icon Picker (Option A: Compact Card + Recents + Catalog Modal) */}
-      <section className="flex flex-col gap-2">
+      <section className="flex flex-col gap-2 bg-[#F6F9F7] border border-[#E2ECE6] rounded-xl p-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-[#14261C]">Crop &amp; Icon</span>
           <span className="text-[10px] font-medium text-[#4A6355]">
@@ -135,7 +135,7 @@ export function CropStudioSidebar({ mobileDrawer = false }: { mobileDrawer?: boo
       </section>
 
       {/* Color Presets + Collapsible Custom Color Picker */}
-      <section className="flex flex-col gap-2 pt-2 border-t border-[#D1E7D8]">
+      <section className="flex flex-col gap-2 bg-[#F6F9F7] border border-[#E2ECE6] rounded-xl p-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-[#14261C]">Color Presets</span>
           <span className="text-[10px] text-[#4A6355]">2 × 5 palette</span>
@@ -201,14 +201,14 @@ export function CropStudioSidebar({ mobileDrawer = false }: { mobileDrawer?: boo
           <div className="flex flex-col gap-2 pt-1 bg-white border border-[#D1E7D8] rounded-xl p-2.5">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-medium text-[#4A6355]">Target</span>
-              <div className="inline-flex bg-[#F7FAF8] border border-[#D1E7D8] rounded-md p-0.5 text-[11px]">
+              <div className="inline-flex bg-[#EFF4F1] border border-[#E2ECE6] rounded-lg p-0.5 text-[11px]">
                 <button
                   type="button"
                   onClick={() => setColorTarget("border")}
-                  className={`px-2 py-0.5 rounded cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-md cursor-pointer transition-all ${
                     colorTarget === "border"
-                      ? "bg-[#ECF7F0] text-[#1F7A4C] font-semibold"
-                      : "text-[#4A6355]"
+                      ? "bg-white text-[#14261C] font-semibold shadow-xs"
+                      : "text-[#4A6355] font-medium hover:text-[#14261C]"
                   }`}
                 >
                   Border
@@ -216,10 +216,10 @@ export function CropStudioSidebar({ mobileDrawer = false }: { mobileDrawer?: boo
                 <button
                   type="button"
                   onClick={() => setColorTarget("fill")}
-                  className={`px-2 py-0.5 rounded cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-md cursor-pointer transition-all ${
                     colorTarget === "fill"
-                      ? "bg-[#ECF7F0] text-[#1F7A4C] font-semibold"
-                      : "text-[#4A6355]"
+                      ? "bg-white text-[#14261C] font-semibold shadow-xs"
+                      : "text-[#4A6355] font-medium hover:text-[#14261C]"
                   }`}
                 >
                   Fill
@@ -268,7 +268,7 @@ export function CropStudioSidebar({ mobileDrawer = false }: { mobileDrawer?: boo
       </section>
 
       {/* Label Maker */}
-      <section className="flex flex-col gap-2.5 pt-2 border-t border-[#D1E7D8]">
+      <section className="flex flex-col gap-2.5 bg-[#F6F9F7] border border-[#E2ECE6] rounded-xl p-3">
         <span className="text-xs font-semibold text-[#14261C]">Label Maker</span>
 
         <div>
@@ -307,7 +307,7 @@ export function CropStudioSidebar({ mobileDrawer = false }: { mobileDrawer?: boo
 
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-medium text-[#4A6355]">Font Size</span>
-          <div className="inline-flex bg-white border border-[#D1E7D8] rounded-md p-0.5">
+          <div className="inline-flex bg-[#EFF4F1] border border-[#E2ECE6] rounded-lg p-0.5">
             {(["sm", "md", "lg"] as const).map((sz) => (
               <button
                 key={sz}
@@ -317,10 +317,10 @@ export function CropStudioSidebar({ mobileDrawer = false }: { mobileDrawer?: boo
                   selectedTile &&
                   updateTileStyle(selectedTile.id, { labelFontSize: sz })
                 }
-                className={`px-2 py-0.5 text-[11px] font-semibold uppercase rounded cursor-pointer disabled:opacity-50 ${
+                className={`px-2.5 py-0.5 text-[11px] uppercase rounded-md cursor-pointer transition-all disabled:opacity-50 ${
                   selectedTile?.style.labelFontSize === sz
-                    ? "bg-[#1F7A4C] text-white"
-                    : "text-[#4A6355]"
+                    ? "bg-white text-[#14261C] font-semibold shadow-xs"
+                    : "text-[#4A6355] font-medium hover:text-[#14261C]"
                 }`}
               >
                 {sz === "sm" ? "S" : sz === "md" ? "M" : "L"}

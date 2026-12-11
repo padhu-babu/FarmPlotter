@@ -89,11 +89,11 @@ Click **Export / Print** in the top-right bar to preview and export your layout:
 ![Export and Print Blueprint Modal](images/export-modal.png)
 
 - **Formats:**
-  - **Print-Ready PDF (`.pdf`):** Generates a 2-page vector PDF—Page 1 matches the live blueprint preview (beds, cell crop icons, labels, dimensions, scale bar, North arrow, and inline summary); Page 2 provides the full **Crop Legend & Planting Schedule** table with matching color swatches.
+  - **Print-Ready PDF (`.pdf`):** Generates a 2-page vector PDF—Page 1 utilizes the full printable page for your farm layout blueprint (beds, cell crop icons, labels, dimensions, scale bar, and North arrow); Page 2 provides the full **Crop Legend & Planting Schedule** table with matching color swatches.
   - **Vector SVG (`.svg`):** Scalable single-sheet vector diagram with reusable `<symbol>` crop icons.
   - **High-Res Image (`.png`):** High-DPI PNG snapshot of the interactive canvas.
   - **Browser Print View (`Ctrl+P`):** Prints the vector sheet cleanly via `@media print`.
-- **Options:** Switch **A4 / Letter**, **Landscape / Portrait**, and toggle **Cell Dots & Subdivisions**, **Dimension Callouts**, **Include Planned Beds**, **Crop Legend & Schedule Table**, and **Hide Bed Labels & Varieties**.
+- **Options:** Switch **A4 / Letter**, **Landscape / Portrait**, and toggle **Cell Dots & Subdivisions**, **Dimension Callouts**, **Include Planned Beds**, **Crop Legend & Schedule Table**, and **Bed Labels & Varieties**.
 
 ---
 

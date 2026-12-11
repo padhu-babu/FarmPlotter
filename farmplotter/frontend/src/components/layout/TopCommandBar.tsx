@@ -1,7 +1,6 @@
 import {
   ArrowLeft,
   Calculator,
-  CheckCircle2,
   CloudOff,
   HelpCircle,
   Loader2,
@@ -10,17 +9,16 @@ import {
   Printer,
   Redo2,
   Save,
+  Settings,
   ShieldCheck,
-  SlidersHorizontal,
   Sprout,
   Undo2,
 } from "lucide-react";
 import { useStore } from "zustand";
 import { getEffectiveDefaultTile, useFarmStore } from "../../store/useFarmStore";
 import { formatDimension } from "../../utils/geometry";
-import type { LengthUnit, ViewFilter } from "../../types/farm";
+import type { ViewFilter } from "../../types/farm";
 
-const UNITS: LengthUnit[] = ["ft", "m", "in", "cm"];
 const FILTERS: { id: ViewFilter; label: string; shortLabel: string }[] = [
   { id: "all", label: "All", shortLabel: "All" },
   { id: "active", label: "Active Only", shortLabel: "Active" },
@@ -34,7 +32,6 @@ export function TopCommandBar() {
   const justSaved = useFarmStore((s) => s.justSaved);
   const lastSavedAt = useFarmStore((s) => s.lastSavedAt);
   const setFarmName = useFarmStore((s) => s.setFarmName);
-  const setDefaultUnit = useFarmStore((s) => s.setDefaultUnit);
   const setViewFilter = useFarmStore((s) => s.setViewFilter);
   const addNewTile = useFarmStore((s) => s.addNewTile);
   const setExportModalOpen = useFarmStore((s) => s.setExportModalOpen);
@@ -57,7 +54,7 @@ export function TopCommandBar() {
     <div
       role="tablist"
       aria-label="Plot Status Filter"
-      className="inline-flex bg-[#F7FAF8] border border-[#D1E7D8] rounded-lg p-0.5 shrink-0"
+      className="inline-flex bg-[#EFF4F1] border border-[#E2ECE6] rounded-lg p-0.5 shrink-0"
     >
       {FILTERS.map((f) => {
         const active = viewFilter === f.id;
@@ -68,39 +65,13 @@ export function TopCommandBar() {
             role="tab"
             aria-selected={active}
             onClick={() => setViewFilter(f.id)}
-            className={`px-2 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+            className={`px-2.5 py-1 text-xs rounded-md transition-all cursor-pointer whitespace-nowrap ${
               active
-                ? "bg-[#ECF7F0] text-[#1F7A4C] shadow-xs"
-                : "text-[#4A6355] hover:text-[#14261C]"
+                ? "bg-white text-[#14261C] font-semibold shadow-xs"
+                : "text-[#4A6355] font-medium hover:text-[#14261C]"
             }`}
           >
             {compact ? f.shortLabel : f.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-
-  const renderUnitButtons = () => (
-    <div
-      role="group"
-      aria-label="Global Display Unit"
-      className="inline-flex bg-[#F7FAF8] border border-[#D1E7D8] rounded-lg p-0.5 shrink-0"
-    >
-      {UNITS.map((u) => {
-        const active = farm.defaultUnit === u;
-        return (
-          <button
-            key={u}
-            type="button"
-            onClick={() => setDefaultUnit(u)}
-            className={`px-2 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-              active
-                ? "bg-[#ECF7F0] text-[#1F7A4C]"
-                : "text-[#4A6355] hover:text-[#14261C]"
-            }`}
-          >
-            {u}
           </button>
         );
       })}
@@ -136,24 +107,21 @@ export function TopCommandBar() {
       <button
         type="button"
         data-tour="tile-defaults"
-        title={`Default Tile Settings (${formatDimension(defaultTile.width_m, defaultTile.displayUnit)} × ${formatDimension(defaultTile.height_m, defaultTile.displayUnit)})`}
+        aria-label="Plot and default bed settings"
+        title={`Plot & Default Bed Settings (${farm.defaultUnit} • ${formatDimension(defaultTile.width_m, defaultTile.displayUnit)} × ${formatDimension(defaultTile.height_m, defaultTile.displayUnit)})`}
         onClick={() => setDefaultTileModalOpen(true)}
-        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#4A6355] bg-[#F7FAF8] border border-[#D1E7D8] hover:border-[#1F7A4C] hover:text-[#14261C] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+        className="p-1.5 lg:p-2 text-[#4A6355] bg-white border border-[#D1E7D8] hover:border-[#1F7A4C] hover:bg-[#F6F9F7] hover:text-[#14261C] rounded-lg transition-colors cursor-pointer"
       >
-        <SlidersHorizontal className="w-3.5 h-3.5 text-[#1F7A4C]" />
-        <span className={mobileRow ? "inline" : "hidden xl:inline"}>
-          {formatDimension(defaultTile.width_m, defaultTile.displayUnit)}×
-          {formatDimension(defaultTile.height_m, defaultTile.displayUnit)}
-        </span>
+        <Settings className="w-4 h-4" />
       </button>
 
       <button
         type="button"
         onClick={() => setCalculatorsModalOpen(true)}
         title="Soil, Mulch & Drip Irrigation Calculators"
-        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#1F7A4C] bg-[#ECF7F0] border border-[#B8DEC6] hover:bg-[#DDF2E5] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#14261C] bg-white border border-[#D1E7D8] hover:border-[#1F7A4C] hover:bg-[#F6F9F7] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
       >
-        <Calculator className="w-3.5 h-3.5" />
+        <Calculator className="w-3.5 h-3.5 text-[#1F7A4C]" />
         <span className={mobileRow ? "inline" : "hidden xl:inline"}>
           {mobileRow ? "Calc" : "Calculators"}
         </span>
@@ -186,7 +154,7 @@ export function TopCommandBar() {
         className="inline-flex items-center gap-1 px-2.5 lg:px-3 py-1.5 text-xs font-semibold text-[#1F7A4C] bg-white border border-[#1F7A4C] hover:bg-[#ECF7F0] disabled:opacity-40 disabled:pointer-events-none rounded-lg transition-colors cursor-pointer whitespace-nowrap"
       >
         <Plus className="w-3.5 h-3.5" />
-        <span>New Tile</span>
+        <span>New Bed</span>
       </button>
 
       <button
@@ -196,7 +164,7 @@ export function TopCommandBar() {
         className="inline-flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 text-xs font-semibold text-white bg-[#1F7A4C] hover:bg-[#17603B] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
       >
         <Printer className="w-3.5 h-3.5" />
-        <span>{mobileRow ? "Export" : "Export / Print"}</span>
+        <span>Export</span>
       </button>
     </div>
   );
@@ -207,30 +175,24 @@ export function TopCommandBar() {
       className="print:hidden w-full max-w-full min-w-0 overflow-hidden bg-white border-b border-[#D1E7D8] z-30 shrink-0"
     >
       {/* Primary Row */}
-      <div className="h-13 lg:h-14 w-full min-w-0 px-2.5 sm:px-3 lg:px-4 flex items-center justify-between gap-1.5 sm:gap-2">
-        {/* Left: Back to Farmlands + Brand + Farm Name + Save Badge & Explicit Save */}
+      <div className="h-13 lg:h-14 w-full min-w-0 px-2.5 sm:px-3 lg:px-4 flex items-center justify-between gap-2">
+        {/* Left: Back to Farmlands Breadcrumb + Farm Name + Clickable Save Status Pill */}
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 lg:flex-initial">
           <button
             type="button"
             onClick={() => void goHome()}
             title="Back to All Farmlands"
             data-tour="back-farmlands"
-            className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-[#4A6355] hover:text-[#14261C] hover:bg-[#F7FAF8] border border-[#D1E7D8] rounded-lg cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1.5 pl-1.5 pr-2 py-1 text-xs font-medium text-[#4A6355] hover:text-[#14261C] hover:bg-[#F7FAF8] border border-[#D1E7D8] rounded-lg cursor-pointer shrink-0 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
+            <span className="w-5 h-5 rounded-md bg-[#ECF7F0] flex items-center justify-center text-[#1F7A4C]">
+              <Sprout className="w-3.5 h-3.5" />
+            </span>
             <span className="hidden xl:inline">Farmlands</span>
           </button>
 
-          <div className="hidden sm:flex items-center gap-2 shrink-0">
-            <div className="w-7 h-7 rounded-lg bg-[#ECF7F0] border border-[#D1E7D8] flex items-center justify-center text-[#1F7A4C]">
-              <Sprout className="w-4 h-4" />
-            </div>
-            <span className="font-semibold text-[#14261C] tracking-tight text-sm">
-              FarmPlotter
-            </span>
-          </div>
-
-          <span className="hidden sm:inline text-[#D1E7D8]">|</span>
+          <span className="hidden sm:inline text-[#D1E7D8]">/</span>
 
           <input
             type="text"
@@ -238,59 +200,55 @@ export function TopCommandBar() {
             aria-label="Farm Name"
             value={farm.name}
             onChange={(e) => setFarmName(e.target.value)}
-            className="text-sm font-medium text-[#14261C] bg-transparent border border-transparent hover:border-[#D1E7D8] focus:border-[#1F7A4C] focus:outline-none rounded-md px-1.5 sm:px-2 py-1 w-0 min-w-0 flex-1 sm:flex-initial sm:w-40 lg:w-44 truncate"
+            className="text-sm font-semibold text-[#14261C] bg-transparent border border-transparent hover:border-[#D1E7D8] focus:border-[#1F7A4C] focus:outline-none rounded-md px-1.5 sm:px-2 py-1 w-0 min-w-0 flex-1 sm:flex-initial sm:w-44 lg:w-52 truncate"
           />
 
-          <div className="inline-flex items-center gap-1 shrink-0" data-tour="save-controls">
-            <button
-              type="button"
-              aria-label="Save farmland now"
-              title="Save changes now"
-              onClick={() => void saveNow()}
-              disabled={saveState === "saving"}
-              className="p-1.5 rounded-lg border border-[#D1E7D8] bg-white hover:bg-[#ECF7F0] hover:border-[#1F7A4C] text-[#1F7A4C] disabled:opacity-50 cursor-pointer transition-colors"
-            >
-              <Save className="w-3.5 h-3.5" />
-            </button>
-
-            <div
-              title={
-                lastSavedAt
-                  ? `Last saved at ${new Date(lastSavedAt).toLocaleTimeString()}`
-                  : undefined
-              }
-              className={`inline-flex items-center gap-1 text-[11px] sm:text-xs font-medium px-2 sm:px-2.5 py-1 rounded-full border transition-all ${
-                saveState === "offline"
-                  ? "bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]"
+          <button
+            type="button"
+            data-tour="save-controls"
+            onClick={() => void saveNow()}
+            disabled={saveState === "saving"}
+            title={
+              lastSavedAt
+                ? `Last saved at ${new Date(lastSavedAt).toLocaleTimeString()} — click to save now`
+                : "Click to save changes now"
+            }
+            className={`inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer disabled:opacity-60 shrink-0 ${
+              saveState === "offline"
+                ? "bg-[#FEF3C7] text-[#B45309] border-[#FDE68A] hover:bg-[#FDE68A]/60"
+                : justSaved
+                  ? "bg-[#1F7A4C] text-white border-[#1F7A4C]"
+                  : "bg-[#F6F9F7] text-[#14261C] border-[#D1E7D8] hover:border-[#1F7A4C] hover:bg-[#ECF7F0]"
+            }`}
+          >
+            {saveState === "saving" ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1F7A4C]" />
+            ) : saveState === "offline" ? (
+              <CloudOff className="w-3.5 h-3.5" />
+            ) : (
+              <Save
+                className={`w-3.5 h-3.5 ${
+                  justSaved ? "text-white" : "text-[#1F7A4C]"
+                }`}
+              />
+            )}
+            <span className="whitespace-nowrap">
+              {saveState === "saving"
+                ? "Saving..."
+                : saveState === "offline"
+                  ? justSaved
+                    ? "Saved Locally"
+                    : "Save Local"
                   : justSaved
-                    ? "bg-[#1F7A4C] text-white border-[#1F7A4C]"
-                    : "bg-[#ECF7F0] text-[#1F7A4C] border-[#D1E7D8]"
-              }`}
-            >
-              {saveState === "saving" && <Loader2 className="w-3 h-3 animate-spin" />}
-              {saveState !== "saving" && saveState !== "offline" && (
-                <CheckCircle2 className="w-3 h-3" />
-              )}
-              {saveState === "offline" && <CloudOff className="w-3 h-3" />}
-              <span className="whitespace-nowrap">
-                {saveState === "saving"
-                  ? "Saving..."
-                  : saveState === "offline"
-                    ? justSaved
-                      ? "Saved Locally"
-                      : "Local"
-                    : justSaved
-                      ? "Saved Now"
-                      : "Saved"}
-              </span>
-            </div>
-          </div>
+                    ? "Saved Now"
+                    : "Saved"}
+            </span>
+          </button>
         </div>
 
-        {/* Center (Desktop lg+): View Filter & Global Units */}
-        <div className="hidden lg:flex items-center gap-2.5">
+        {/* Center (Desktop lg+): View Filter */}
+        <div className="hidden lg:flex items-center">
           {renderFilterTabs(false)}
-          {renderUnitButtons()}
         </div>
 
         {/* Right (Desktop lg+): Actions + Tour, or Tour button on mobile */}
@@ -315,7 +273,6 @@ export function TopCommandBar() {
         {renderActionButtons(true)}
         <span className="w-px h-4 bg-[#D1E7D8] shrink-0" />
         {renderFilterTabs(true)}
-        {renderUnitButtons()}
       </div>
     </header>
   );

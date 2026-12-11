@@ -14,6 +14,7 @@ export function DefaultTileModal() {
   const open = useFarmStore((s) => s.defaultTileModalOpen);
   const setOpen = useFarmStore((s) => s.setDefaultTileModalOpen);
   const farm = useFarmStore((s) => s.farm);
+  const setDefaultUnit = useFarmStore((s) => s.setDefaultUnit);
   const setDefaultTile = useFarmStore((s) => s.setDefaultTile);
 
   if (!open) return null;
@@ -30,7 +31,7 @@ export function DefaultTileModal() {
               <SlidersHorizontal className="w-3.5 h-3.5" />
             </div>
             <h2 className="text-sm font-semibold text-[#14261C]">
-              Default Tile Settings
+              Plot &amp; Default Bed Settings
             </h2>
           </div>
           <button
@@ -45,15 +46,36 @@ export function DefaultTileModal() {
 
         <div className="p-5 flex flex-col gap-4">
           <p className="text-xs text-[#4A6355] leading-relaxed">
-            New tiles created via <strong>+ New Tile</strong>, canvas{" "}
-            <strong>+</strong> edge handles, and right-side{" "}
-            <strong>Add Neighbor Tile</strong> buttons will use these dimensions and
-            unit.
+            Set the farmland&apos;s summary unit and default dimensions for new beds
+            created via <strong>+ New Bed</strong>, canvas <strong>+</strong> handles,
+            and right-side Neighbor buttons.
           </p>
 
           <div>
             <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#4A6355] mb-1.5">
-              Dimension Unit
+              Plot Summary &amp; Blueprint Unit
+            </label>
+            <div className="grid grid-cols-4 bg-[#F7FAF8] border border-[#D1E7D8] rounded-lg p-0.5">
+              {UNITS.map((unit) => (
+                <button
+                  key={unit}
+                  type="button"
+                  onClick={() => setDefaultUnit(unit)}
+                  className={`py-1.5 text-xs font-semibold rounded-md cursor-pointer transition-colors ${
+                    farm.defaultUnit === unit
+                      ? "bg-[#1F7A4C] text-white"
+                      : "text-[#4A6355] hover:text-[#14261C]"
+                  }`}
+                >
+                  {unit}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#4A6355] mb-1.5">
+              Default New Bed Unit
             </label>
             <div className="grid grid-cols-4 bg-[#F7FAF8] border border-[#D1E7D8] rounded-lg p-0.5">
               {UNITS.map((unit) => (
