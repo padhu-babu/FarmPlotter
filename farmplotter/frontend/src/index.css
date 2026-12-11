@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #ffffff;
+  --bg-surface-alt: #f7faf8;
+  --bg-sage-tint: #ecf7f0;
+  --border-subtle: #d1e7d8;
+  --green-primary: #1f7a4c;
+  --green-primary-hover: #17603b;
+  --green-accent: #2e9e63;
+  --green-planned-border: #4caf7d;
+  --text-primary: #14261c;
+  --text-secondary: #4a6355;
+  --amber-planned: #b45309;
+  --amber-bg: #fef3c7;
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}

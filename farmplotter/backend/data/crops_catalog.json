@@ -1,0 +1,110 @@
+[
+  {
+    "id": "tomato",
+    "name": "Tomato",
+    "category": "vegetable",
+    "iconId": "openmoji:tomato",
+    "defaultColor": "#E5534B",
+    "recommendedGap_m": 0.4572,
+    "defaultUnit": "ft"
+  },
+  {
+    "id": "carrot",
+    "name": "Carrot",
+    "category": "vegetable",
+    "iconId": "openmoji:carrot",
+    "defaultColor": "#ED8936",
+    "recommendedGap_m": 0.1016,
+    "defaultUnit": "in"
+  },
+  {
+    "id": "lettuce",
+    "name": "Lettuce",
+    "category": "vegetable",
+    "iconId": "openmoji:leafy-green",
+    "defaultColor": "#2E9E63",
+    "recommendedGap_m": 0.254,
+    "defaultUnit": "in"
+  },
+  {
+    "id": "corn",
+    "name": "Sweet Corn",
+    "category": "vegetable",
+    "iconId": "openmoji:ear-of-corn",
+    "defaultColor": "#D69E2E",
+    "recommendedGap_m": 0.3048,
+    "defaultUnit": "ft"
+  },
+  {
+    "id": "eggplant",
+    "name": "Eggplant",
+    "category": "vegetable",
+    "iconId": "openmoji:eggplant",
+    "defaultColor": "#805AD5",
+    "recommendedGap_m": 0.4572,
+    "defaultUnit": "ft"
+  },
+  {
+    "id": "pepper",
+    "name": "Bell Pepper",
+    "category": "vegetable",
+    "iconId": "openmoji:bell-pepper",
+    "defaultColor": "#DD6B20",
+    "recommendedGap_m": 0.381,
+    "defaultUnit": "in"
+  },
+  {
+    "id": "strawberry",
+    "name": "Strawberry",
+    "category": "fruit",
+    "iconId": "openmoji:strawberry",
+    "defaultColor": "#E53E3E",
+    "recommendedGap_m": 0.3048,
+    "defaultUnit": "ft"
+  },
+  {
+    "id": "watermelon",
+    "name": "Watermelon",
+    "category": "fruit",
+    "iconId": "openmoji:watermelon",
+    "defaultColor": "#38A169",
+    "recommendedGap_m": 0.9144,
+    "defaultUnit": "ft"
+  },
+  {
+    "id": "mango",
+    "name": "Mango Tree",
+    "category": "fruit",
+    "iconId": "openmoji:mango",
+    "defaultColor": "#D97706",
+    "recommendedGap_m": 4.0,
+    "defaultUnit": "m"
+  },
+  {
+    "id": "basil",
+    "name": "Sweet Basil",
+    "category": "herb",
+    "iconId": "openmoji:herb",
+    "defaultColor": "#1F7A4C",
+    "recommendedGap_m": 0.254,
+    "defaultUnit": "in"
+  },
+  {
+    "id": "seedling",
+    "name": "Nursery Bed",
+    "category": "herb",
+    "iconId": "openmoji:seedling",
+    "defaultColor": "#4CAF7D",
+    "recommendedGap_m": 0.1524,
+    "defaultUnit": "in"
+  },
+  {
+    "id": "walkway",
+    "name": "Path / Structure",
+    "category": "structure",
+    "iconId": "openmoji:wood",
+    "defaultColor": "#8D6E63",
+    "recommendedGap_m": 1.0,
+    "defaultUnit": "m"
+  }
+]

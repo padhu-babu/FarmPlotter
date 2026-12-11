@@ -1,0 +1,311 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type Konva from "konva";
+import { Layer, Line, Stage, Transformer } from "react-konva";
+import { Maximize2, Minus, Plus } from "lucide-react";
+import { useFarmStore } from "../../store/useFarmStore";
+import { computeSubdivision, hasTileOverlap, toMeters } from "../../utils/geometry";
+import { EdgeAddHandles } from "./EdgeAddHandles";
+import { PIXELS_PER_METER, TileShape } from "./TileShape";
+
+interface FarmStageProps {
+  stageRef: React.RefObject<Konva.Stage | null>;
+}
+
+export function FarmStage({ stageRef }: FarmStageProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const transformerRef = useRef<Konva.Transformer | null>(null);
+  const nodeMapRef = useRef<Map<string, Konva.Group>>(new Map());
+
+  const [size, setSize] = useState({ width: 900, height: 640 });
+  const [stagePos, setStagePos] = useState({ x: 40, y: 40 });
+  const [stageScale, setStageScale] = useState(1);
+
+  const farm = useFarmStore((s) => s.farm);
+  const selectedTileId = useFarmStore((s) => s.selectedTileId);
+  const viewFilter = useFarmStore((s) => s.viewFilter);
+  const snapEnabled = useFarmStore((s) => s.snapEnabled);
+  const edgeAlignment = useFarmStore((s) => s.edgeAlignment);
+  const walkwayGap_m = useFarmStore((s) => s.walkwayGap_m);
+  const fitRequest = useFarmStore((s) => s.fitRequest);
+  const zoomRequest = useFarmStore((s) => s.zoomRequest);
+
+  const selectTile = useFarmStore((s) => s.selectTile);
+  const updateTile = useFarmStore((s) => s.updateTile);
+  const addTileOnEdge = useFarmStore((s) => s.addTileOnEdge);
+  const setSnapEnabled = useFarmStore((s) => s.setSnapEnabled);
+
+  const visibleTiles = useMemo(() => {
+    if (viewFilter === "all") return farm.tiles;
+    return farm.tiles.filter((t) => t.status === viewFilter);
+  }, [farm.tiles, viewFilter]);
+
+  const snapStep_m = snapEnabled
+    ? toMeters(farm.defaultUnit === "m" ? 0.25 : 0.5, farm.defaultUnit)
+    : 0;
+
+  const registerNode = useCallback((id: string, node: Konva.Group | null) => {
+    if (node) nodeMapRef.current.set(id, node);
+    else nodeMapRef.current.delete(id);
+  }, []);
+
+  // Resize observer for viewport canvas
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect;
+      if (rect && rect.width > 0 && rect.height > 0) {
+        setSize({ width: Math.floor(rect.width), height: Math.floor(rect.height) });
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Attach Transformer to selected node
+  useEffect(() => {
+    const tr = transformerRef.current;
+    if (!tr) return;
+    const node = selectedTileId ? nodeMapRef.current.get(selectedTileId) : null;
+    if (node && visibleTiles.some((t) => t.id === selectedTileId)) {
+      tr.nodes([node]);
+    } else {
+      tr.nodes([]);
+    }
+    tr.getLayer()?.batchDraw();
+  }, [selectedTileId, visibleTiles]);
+
+  const fitToFarm = useCallback(() => {
+    if (visibleTiles.length === 0) {
+      setStageScale(1);
+      setStagePos({ x: 40, y: 40 });
+      return;
+    }
+    const minX = Math.min(...visibleTiles.map((t) => t.x_m)) * PIXELS_PER_METER;
+    const minY = Math.min(...visibleTiles.map((t) => t.y_m)) * PIXELS_PER_METER;
+    const maxX =
+      Math.max(...visibleTiles.map((t) => t.x_m + t.width_m)) * PIXELS_PER_METER;
+    const maxY =
+      Math.max(...visibleTiles.map((t) => t.y_m + t.height_m)) * PIXELS_PER_METER;
+    const contentW = Math.max(80, maxX - minX);
+    const contentH = Math.max(80, maxY - minY);
+    const pad = 90;
+    const nextScale = Math.min(
+      1.6,
+      Math.max(
+        0.25,
+        Math.min((size.width - pad * 2) / contentW, (size.height - pad * 2) / contentH)
+      )
+    );
+    setStageScale(nextScale);
+    setStagePos({
+      x: size.width / 2 - (minX + contentW / 2) * nextScale,
+      y: size.height / 2 - (minY + contentH / 2) * nextScale,
+    });
+  }, [visibleTiles, size.width, size.height]);
+
+  useEffect(() => {
+    if (fitRequest > 0) fitToFarm();
+  }, [fitRequest, fitToFarm]);
+
+  useEffect(() => {
+    if (zoomRequest !== 0) {
+      setStageScale((s) => Math.min(3, Math.max(0.25, s + zoomRequest * 0.15)));
+    }
+  }, [zoomRequest]);
+
+  // Subtle background grid lines in world coordinates
+  const gridLines = useMemo(() => {
+    const stepPx =
+      toMeters(farm.defaultUnit === "m" ? 1 : 2, farm.defaultUnit) *
+      PIXELS_PER_METER;
+    const startX = Math.floor(-stagePos.x / stageScale / stepPx - 2) * stepPx;
+    const endX =
+      Math.ceil((size.width - stagePos.x) / stageScale / stepPx + 2) * stepPx;
+    const startY = Math.floor(-stagePos.y / stageScale / stepPx - 2) * stepPx;
+    const endY =
+      Math.ceil((size.height - stagePos.y) / stageScale / stepPx + 2) * stepPx;
+
+    const lines: { key: string; points: number[]; major: boolean }[] = [];
+    for (let gx = startX, i = 0; gx <= endX && i < 180; gx += stepPx, i++) {
+      lines.push({
+        key: `vx-${gx}`,
+        points: [gx, startY, gx, endY],
+        major: Math.round(gx / stepPx) % 5 === 0,
+      });
+    }
+    for (let gy = startY, i = 0; gy <= endY && i < 180; gy += stepPx, i++) {
+      lines.push({
+        key: `hy-${gy}`,
+        points: [startX, gy, endX, gy],
+        major: Math.round(gy / stepPx) % 5 === 0,
+      });
+    }
+    return lines;
+  }, [farm.defaultUnit, size.width, size.height, stagePos, stageScale]);
+
+  const selectedTile =
+    visibleTiles.find((t) => t.id === selectedTileId) ?? null;
+
+  const totalPlants = useMemo(
+    () => visibleTiles.reduce((sum, t) => sum + computeSubdivision(t).cellCount, 0),
+    [visibleTiles]
+  );
+
+  return (
+    <main
+      ref={containerRef}
+      className="print:hidden relative flex-1 h-[calc(100vh-56px)] bg-white overflow-hidden select-none"
+    >
+      <Stage
+        ref={stageRef}
+        width={size.width}
+        height={size.height}
+        x={stagePos.x}
+        y={stagePos.y}
+        scaleX={stageScale}
+        scaleY={stageScale}
+        draggable
+        onDragEnd={(e) => {
+          if (e.target === e.target.getStage()) {
+            setStagePos({ x: e.target.x(), y: e.target.y() });
+          }
+        }}
+        onMouseDown={(e) => {
+          if (e.target === e.target.getStage()) {
+            selectTile(null);
+          }
+        }}
+        onWheel={(e) => {
+          e.evt.preventDefault();
+          const stage = e.target.getStage();
+          if (!stage) return;
+          const oldScale = stage.scaleX();
+          const pointer = stage.getPointerPosition();
+          if (!pointer) return;
+          const mousePointTo = {
+            x: (pointer.x - stage.x()) / oldScale,
+            y: (pointer.y - stage.y()) / oldScale,
+          };
+          const factor = 1.07;
+          const direction = e.evt.deltaY > 0 ? -1 : 1;
+          const nextScale = Math.min(
+            3,
+            Math.max(0.25, direction > 0 ? oldScale * factor : oldScale / factor)
+          );
+          setStageScale(nextScale);
+          setStagePos({
+            x: pointer.x - mousePointTo.x * nextScale,
+            y: pointer.y - mousePointTo.y * nextScale,
+          });
+        }}
+      >
+        {/* Static Grid Layer */}
+        <Layer listening={false}>
+          {gridLines.map((line) => (
+            <Line
+              key={line.key}
+              points={line.points}
+              stroke={line.major ? "#D1E7D8" : "#EEF5F0"}
+              strokeWidth={(line.major ? 1.1 : 0.7) / stageScale}
+            />
+          ))}
+        </Layer>
+
+        {/* Interactive Farm Tiles Layer */}
+        <Layer>
+          {visibleTiles.map((tile) => (
+            <TileShape
+              key={tile.id}
+              tile={tile}
+              isSelected={tile.id === selectedTileId}
+              isOverlapping={hasTileOverlap(tile, farm.tiles)}
+              snapStep_m={snapStep_m}
+              onSelect={() => selectTile(tile.id)}
+              onUpdateGeometry={updateTile}
+              registerNode={registerNode}
+            />
+          ))}
+
+          <Transformer
+            ref={transformerRef}
+            rotateEnabled={false}
+            flipEnabled={false}
+            keepRatio={false}
+            borderStroke="#2E9E63"
+            borderStrokeWidth={2}
+            anchorStroke="#1F7A4C"
+            anchorFill="#FFFFFF"
+            anchorSize={9}
+            boundBoxFunc={(oldBox, newBox) =>
+              newBox.width < 18 || newBox.height < 18 ? oldBox : newBox
+            }
+          />
+
+          {selectedTile && (
+            <EdgeAddHandles
+              tile={selectedTile}
+              stageScale={stageScale}
+              alignment={edgeAlignment}
+              walkwayGap_m={walkwayGap_m}
+              onAddEdge={(edge) => addTileOnEdge(selectedTile.id, edge)}
+            />
+          )}
+        </Layer>
+      </Stage>
+
+      {/* Bottom-Left HUD */}
+      <div className="absolute bottom-4 left-4 bg-white/95 backdrop-blur border border-[#D1E7D8] rounded-xl shadow-sm px-2.5 py-1.5 flex items-center gap-2 text-xs text-[#14261C]">
+        <button
+          type="button"
+          title="Zoom Out"
+          onClick={() => setStageScale((s) => Math.max(0.25, s / 1.15))}
+          className="p-1 hover:bg-[#ECF7F0] rounded-md cursor-pointer"
+        >
+          <Minus className="w-3.5 h-3.5" />
+        </button>
+        <span className="font-mono font-semibold w-11 text-center">
+          {Math.round(stageScale * 100)}%
+        </span>
+        <button
+          type="button"
+          title="Zoom In"
+          onClick={() => setStageScale((s) => Math.min(3, s * 1.15))}
+          className="p-1 hover:bg-[#ECF7F0] rounded-md cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5" />
+        </button>
+
+        <span className="w-px h-4 bg-[#D1E7D8]" />
+
+        <button
+          type="button"
+          onClick={fitToFarm}
+          className="inline-flex items-center gap-1 px-2 py-1 hover:bg-[#ECF7F0] rounded-md font-medium cursor-pointer"
+        >
+          <Maximize2 className="w-3 h-3 text-[#1F7A4C]" />
+          Fit
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSnapEnabled(!snapEnabled)}
+          className={`px-2 py-1 rounded-md font-medium cursor-pointer ${
+            snapEnabled
+              ? "bg-[#ECF7F0] text-[#1F7A4C]"
+              : "text-[#4A6355] hover:bg-[#F7FAF8]"
+          }`}
+        >
+          Snap: {snapEnabled ? "On" : "Off"}
+        </button>
+
+        <span className="w-px h-4 bg-[#D1E7D8]" />
+
+        <span className="font-medium text-[#4A6355] px-1">
+          {visibleTiles.length} Bed{visibleTiles.length === 1 ? "" : "s"} •{" "}
+          {totalPlants} Plants
+        </span>
+      </div>
+    </main>
+  );
+}

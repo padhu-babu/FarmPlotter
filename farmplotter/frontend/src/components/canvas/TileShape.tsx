@@ -1,0 +1,261 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type Konva from "konva";
+import { Circle, Group, Image as KonvaImage, Line, Rect, Text } from "react-konva";
+import { computeSubdivision, formatDimension } from "../../utils/geometry";
+import { loadCropIconImage } from "../../utils/cropIcons";
+import type { Tile } from "../../types/farm";
+
+import {
+  handleKonvaTransformEnd,
+  PIXELS_PER_METER,
+  type GeometryPatch,
+} from "./tileTransform";
+
+export { handleKonvaTransformEnd, PIXELS_PER_METER };
+
+interface TileShapeProps {
+  tile: Tile;
+  isSelected: boolean;
+  isOverlapping: boolean;
+  snapStep_m: number;
+  onSelect: () => void;
+  onUpdateGeometry: (id: string, patch: GeometryPatch) => void;
+  registerNode: (id: string, node: Konva.Group | null) => void;
+}
+
+export function TileShape({
+  tile,
+  isSelected,
+  isOverlapping,
+  snapStep_m,
+  onSelect,
+  onUpdateGeometry,
+  registerNode,
+}: TileShapeProps) {
+  const groupRef = useRef<Konva.Group | null>(null);
+  const [, setIconTick] = useState(0);
+
+  const widthPx = tile.width_m * PIXELS_PER_METER;
+  const heightPx = tile.height_m * PIXELS_PER_METER;
+  const xPx = tile.x_m * PIXELS_PER_METER;
+  const yPx = tile.y_m * PIXELS_PER_METER;
+
+  const sub = useMemo(() => computeSubdivision(tile), [tile]);
+  const iconImage = loadCropIconImage(tile.style.iconId, () =>
+    setIconTick((n) => n + 1)
+  );
+
+  useEffect(() => {
+    registerNode(tile.id, groupRef.current);
+    return () => registerNode(tile.id, null);
+  }, [tile.id, registerNode]);
+
+  const fillColor = tile.status === "planned" ? "#ECF7F0" : tile.style.fillColor;
+  const borderColor = isOverlapping
+    ? "#DC2626"
+    : tile.status === "planned"
+      ? "#4CAF7D"
+      : tile.style.borderColor;
+
+  const fontSize =
+    tile.style.labelFontSize === "sm"
+      ? 11
+      : tile.style.labelFontSize === "lg"
+        ? 16
+        : 13;
+
+  const dimLabel = `${formatDimension(tile.width_m, tile.displayUnit)} × ${formatDimension(tile.height_m, tile.displayUnit)}`;
+
+  const cellLimitReached = sub.cells.length > 400;
+
+  return (
+    <Group
+      ref={groupRef}
+      id={tile.id}
+      x={xPx}
+      y={yPx}
+      width={widthPx}
+      height={heightPx}
+      draggable
+      onClick={(e) => {
+        e.cancelBubble = true;
+        onSelect();
+      }}
+      onTap={(e) => {
+        e.cancelBubble = true;
+        onSelect();
+      }}
+      onDragEnd={(e) => {
+        const snap = (m: number) =>
+          snapStep_m > 0 ? Math.round(m / snapStep_m) * snapStep_m : m;
+        onUpdateGeometry(tile.id, {
+          x_m: Number(snap(e.target.x() / PIXELS_PER_METER).toFixed(4)),
+          y_m: Number(snap(e.target.y() / PIXELS_PER_METER).toFixed(4)),
+        });
+      }}
+      onTransformEnd={(e) => {
+        handleKonvaTransformEnd(e.target, tile, onUpdateGeometry, snapStep_m);
+      }}
+    >
+      {/* Tile background + border */}
+      <Rect
+        width={widthPx}
+        height={heightPx}
+        fill={fillColor}
+        opacity={tile.status === "planned" ? 0.85 : 0.92}
+        stroke={isSelected ? "#2E9E63" : borderColor}
+        strokeWidth={isSelected || isOverlapping ? 2.5 : 1.75}
+        dash={
+          isOverlapping
+            ? [6, 4]
+            : tile.status === "planned"
+              ? [7, 4]
+              : undefined
+        }
+        cornerRadius={6}
+      />
+
+      {/* Clipped internal cells, icons, and labels */}
+      <Group
+        clipX={0}
+        clipY={0}
+        clipWidth={widthPx}
+        clipHeight={heightPx}
+      >
+        {/* Subdivision cells */}
+        {!cellLimitReached &&
+          sub.cells.map((cell) => {
+            const cx = cell.cx_m * PIXELS_PER_METER;
+            const cy = cell.cy_m * PIXELS_PER_METER;
+            const rx = cell.x_m * PIXELS_PER_METER;
+            const ry = cell.y_m * PIXELS_PER_METER;
+            const rw = cell.w_m * PIXELS_PER_METER;
+            const rh = cell.h_m * PIXELS_PER_METER;
+            const iconSz = Math.min(22, Math.max(10, Math.min(rw, rh) * 0.45));
+
+            return (
+              <Group key={`${cell.row}-${cell.col}`}>
+                <Rect
+                  x={rx}
+                  y={ry}
+                  width={rw}
+                  height={rh}
+                  stroke="#1F7A4C"
+                  strokeWidth={0.8}
+                  opacity={0.28}
+                  dash={[3, 3]}
+                  listening={false}
+                />
+                {tile.style.showCellIcons && iconImage && rw >= 18 && rh >= 18 ? (
+                  <KonvaImage
+                    image={iconImage}
+                    x={cx - iconSz / 2}
+                    y={cy - iconSz / 2}
+                    width={iconSz}
+                    height={iconSz}
+                    listening={false}
+                    opacity={tile.status === "planned" ? 0.65 : 0.95}
+                  />
+                ) : (
+                  <Circle
+                    x={cx}
+                    y={cy}
+                    radius={Math.min(4, Math.max(2, Math.min(rw, rh) * 0.1))}
+                    fill="#1F7A4C"
+                    opacity={0.75}
+                    listening={false}
+                  />
+                )}
+              </Group>
+            );
+          })}
+
+        {/* Status Pill */}
+        {tile.status === "planned" && widthPx >= 72 && (
+          <Group x={8} y={7} listening={false}>
+            <Rect width={56} height={16} fill="#FEF3C7" cornerRadius={4} />
+            <Text
+              text="PLANNED"
+              width={56}
+              height={16}
+              align="center"
+              verticalAlign="middle"
+              fontSize={9}
+              fontStyle="bold"
+              fill="#B45309"
+            />
+          </Group>
+        )}
+
+        {/* Header Icon + Title */}
+        {iconImage && widthPx >= 50 && heightPx >= 36 && (
+          <KonvaImage
+            image={iconImage}
+            x={widthPx - 26}
+            y={6}
+            width={18}
+            height={18}
+            listening={false}
+          />
+        )}
+
+        <Group x={8} y={tile.status === "planned" ? 26 : 8} listening={false}>
+          <Rect
+            width={Math.max(20, widthPx - 38)}
+            height={tile.style.variety ? 30 : 18}
+            fill="#FFFFFF"
+            opacity={0.78}
+            cornerRadius={4}
+          />
+          <Text
+            x={4}
+            y={2}
+            width={Math.max(16, widthPx - 46)}
+            text={tile.style.label}
+            fontSize={fontSize}
+            fontStyle="bold"
+            fill="#14261C"
+            ellipsis
+            wrap="none"
+          />
+          {tile.style.variety && (
+            <Text
+              x={4}
+              y={fontSize + 4}
+              width={Math.max(16, widthPx - 46)}
+              text={tile.style.variety}
+              fontSize={10}
+              fill="#4A6355"
+              ellipsis
+              wrap="none"
+            />
+          )}
+        </Group>
+
+        {/* Bottom Plant Count Badge */}
+        {widthPx >= 64 && heightPx >= 48 && (
+          <Line
+            points={[0, heightPx - 20, widthPx, heightPx - 20]}
+            stroke="#D1E7D8"
+            strokeWidth={1}
+            listening={false}
+          />
+        )}
+      </Group>
+
+      {/* External bottom dimension callout */}
+      {tile.style.showDimensions && (
+        <Text
+          x={0}
+          y={heightPx + 4}
+          width={widthPx}
+          align="center"
+          text={`${dimLabel} (${sub.cellCount})`}
+          fontSize={11}
+          fill="#4A6355"
+          listening={false}
+        />
+      )}
+    </Group>
+  );
+}

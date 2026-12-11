@@ -1,0 +1,82 @@
+export type LengthUnit = "m" | "cm" | "ft" | "in";
+export type TileStatus = "active" | "planned";
+export type EdgeDirection = "north" | "south" | "east" | "west";
+export type EdgeAlignment = "start" | "center" | "end";
+export type SubdivisionMode = "grid_count" | "center_gap";
+export type EdgeMarginMode = "half_gap" | "custom";
+export type ViewFilter = "all" | "active" | "planned";
+
+export interface GridCountConfig {
+  rows: number;
+  cols: number;
+}
+
+export interface CenterGapConfig {
+  gapX_m: number;
+  gapY_m: number;
+  displayUnit: LengthUnit;
+  edgeMarginMode: EdgeMarginMode;
+  customMargin_m: number;
+  centerRemainder: boolean;
+}
+
+export interface SubdivisionConfig {
+  mode: SubdivisionMode;
+  gridCount: GridCountConfig;
+  centerGap: CenterGapConfig;
+}
+
+export interface TileStyle {
+  fillColor: string;
+  borderColor: string;
+  label: string;
+  variety?: string;
+  iconId?: string;
+  labelFontSize: "sm" | "md" | "lg";
+  showCellIcons: boolean;
+  showDimensions: boolean;
+}
+
+export interface Tile {
+  id: string;
+  x_m: number;
+  y_m: number;
+  width_m: number;
+  height_m: number;
+  displayUnit: LengthUnit;
+  status: TileStatus;
+  cropPresetId?: string;
+  plantedAt?: string;
+  expectedHarvestAt?: string;
+  notes?: string;
+  subdivision: SubdivisionConfig;
+  style: TileStyle;
+}
+
+export interface CropPreset {
+  id: string;
+  name: string;
+  category: "vegetable" | "fruit" | "herb" | "structure";
+  iconId: string;
+  defaultColor: string;
+  recommendedGap_m: number;
+  defaultUnit: LengthUnit;
+}
+
+export interface FarmSummaryItem {
+  id: string;
+  name: string;
+  updatedAt?: string;
+  tileCount: number;
+}
+
+export interface FarmDocument {
+  id: string;
+  schemaVersion: "1.0.0";
+  name: string;
+  defaultUnit: LengthUnit;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+  tiles: Tile[];
+}

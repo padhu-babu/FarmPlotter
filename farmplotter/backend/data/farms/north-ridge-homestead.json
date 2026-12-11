@@ -1,0 +1,87 @@
+{
+  "id": "north-ridge-homestead",
+  "schemaVersion": "1.0.0",
+  "name": "Testing",
+  "defaultUnit": "m",
+  "revision": 45,
+  "createdAt": "2026-12-11T04:27:47.447Z",
+  "updatedAt": "2026-12-11T04:38:00.368241+00:00",
+  "tiles": [
+    {
+      "id": "bed-tomatoes",
+      "x_m": 1.524,
+      "y_m": 1.524,
+      "width_m": 6.5532,
+      "height_m": 3.6576,
+      "displayUnit": "ft",
+      "status": "active",
+      "cropPresetId": "tomato",
+      "plantedAt": "2026-04-12",
+      "expectedHarvestAt": null,
+      "notes": null,
+      "subdivision": {
+        "mode": "grid_count",
+        "gridCount": {
+          "rows": 2,
+          "cols": 5
+        },
+        "centerGap": {
+          "gapX_m": 0.45720000000000005,
+          "gapY_m": 0.45720000000000005,
+          "displayUnit": "ft",
+          "edgeMarginMode": "half_gap",
+          "customMargin_m": 0.0,
+          "centerRemainder": true
+        }
+      },
+      "style": {
+        "fillColor": "#FEECEB",
+        "borderColor": "#E5534B",
+        "label": "Roma Tomatoes",
+        "variety": "Heirloom",
+        "iconId": "openmoji:tomato",
+        "labelFontSize": "md",
+        "showCellIcons": true,
+        "showDimensions": true
+      }
+    },
+    {
+      "id": "tile_mxihkpbx_8p85",
+      "x_m": 1.524,
+      "y_m": -2.1336,
+      "width_m": 6.5532,
+      "height_m": 3.6576,
+      "displayUnit": "ft",
+      "status": "active",
+      "cropPresetId": null,
+      "plantedAt": null,
+      "expectedHarvestAt": null,
+      "notes": null,
+      "subdivision": {
+        "mode": "grid_count",
+        "gridCount": {
+          "rows": 8,
+          "cols": 4
+        },
+        "centerGap": {
+          "gapX_m": 0.45720000000000005,
+          "gapY_m": 0.45720000000000005,
+          "displayUnit": "ft",
+          "edgeMarginMode": "half_gap",
+          "customMargin_m": 0.0,
+          "centerRemainder": true
+        }
+      },
+      "style": {
+        "fillColor": "#ECF7F0",
+        "borderColor": "#4CAF7D",
+        "label": "Lemon",
+        "variety": null,
+        "iconId": "openmoji:lemon",
+        "labelFontSize": "md",
+        "showCellIcons": true,
+        "showDimensions": true
+      }
+    }
+  ]
+}
