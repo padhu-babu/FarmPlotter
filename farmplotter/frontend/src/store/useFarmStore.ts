@@ -293,6 +293,7 @@ function tintHexWithWhite(hex: string, whiteRatio = 0.86): string {
 
 export type SaveState = "idle" | "saving" | "saved" | "offline";
 export type ActiveView = "home" | "editor";
+export type StorageBackendMode = "checking" | "mongodb" | "json" | "browser";
 
 export interface CreateFarmInput {
   name: string;
@@ -304,6 +305,7 @@ export interface FarmStoreState {
   activeView: ActiveView;
   farmsList: FarmSummaryItem[];
   farmsLoading: boolean;
+  storageBackend: StorageBackendMode;
 
   farm: FarmDocument;
   crops: CropPreset[];
@@ -422,12 +424,22 @@ async function persistFarmDocument(
   }
 }
 
+function toStorageMode(
+  health: { status: string; storage: string } | null
+): StorageBackendMode {
+  if (!health) return "browser";
+  const s = health.storage?.toLowerCase();
+  if (s === "mongodb" || s === "mongo") return "mongodb";
+  return "json";
+}
+
 export const useFarmStore = create<FarmStoreState>()(
   temporal(
     (set, get) => ({
       activeView: "home",
       farmsList: [],
       farmsLoading: false,
+      storageBackend: "checking",
 
       farm: createStarterFarm(),
       crops: [],
@@ -449,27 +461,42 @@ export const useFarmStore = create<FarmStoreState>()(
       loadFarmsList: async () => {
         set({ farmsLoading: true });
         try {
-          const remoteFarms = await farmClient.listFarms();
-          set({ farmsList: remoteFarms, farmsLoading: false });
+          const [remoteFarms, health] = await Promise.all([
+            farmClient.listFarms(),
+            farmClient.getHealth(),
+          ]);
+          set({
+            farmsList: remoteFarms,
+            farmsLoading: false,
+            storageBackend: health ? toStorageMode(health) : "json",
+          });
         } catch {
           const localMap = readLocalFarms();
           const summaries = Object.values(localMap).map(toSummary);
-          set({ farmsList: summaries, farmsLoading: false });
+          set({
+            farmsList: summaries,
+            farmsLoading: false,
+            storageBackend: "browser",
+          });
         }
       },
 
       initLoad: async () => {
-        set({ farmsLoading: true });
+        set({ farmsLoading: true, storageBackend: "checking" });
         try {
-          const [crops, remoteFarms] = await Promise.all([
+          const [crops, remoteFarms, health] = await Promise.all([
             farmClient.listCropPresets().catch(() => []),
             farmClient.listFarms().catch(() => null),
+            farmClient.getHealth(),
           ]);
 
           let farmsList: FarmSummaryItem[];
+          let storageBackend: StorageBackendMode;
           if (remoteFarms !== null) {
             farmsList = remoteFarms;
+            storageBackend = health ? toStorageMode(health) : "json";
           } else {
+            storageBackend = "browser";
             const localMap = readLocalFarms();
             if (Object.keys(localMap).length === 0) {
               const starter = createStarterFarm();
@@ -480,7 +507,7 @@ export const useFarmStore = create<FarmStoreState>()(
             }
           }
 
-          set({ crops, farmsList, farmsLoading: false });
+          set({ crops, farmsList, farmsLoading: false, storageBackend });
 
           if (typeof window !== "undefined") {
             const farmParam = new URLSearchParams(window.location.search).get("farm");

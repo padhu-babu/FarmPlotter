@@ -99,3 +99,4 @@ npm --prefix farmplotter/frontend run build
 
 - **[User Guide](docs/user-guide.md)** — Walkthrough of Farmlands Home, Canvas editing, Crop & Style Studio, Default Tile Settings, Feature Tour, Blueprint Exports, and keyboard shortcuts.
 - **[Architecture & API Reference](docs/architecture.md)** — System architecture, state/undo design, shared SVG/PDF blueprint pipeline, Pydantic schemas, and REST API endpoints.
+- **[Free Cloud Deployment Guide](docs/deployment.md)** — Step-by-step setup for **Vercel (Frontend) + Render (Backend) + MongoDB Atlas (Database)**.

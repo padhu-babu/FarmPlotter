@@ -1,6 +1,14 @@
 import type { CropPreset, FarmDocument, FarmSummaryItem } from "../types/farm";
 
-const API_BASE = "/api/v1";
+export function resolveApiBase(envBase?: string): string {
+  const clean = (envBase ?? "").trim().replace(/\/+$/, "");
+  if (!clean) return "/api/v1";
+  if (clean.endsWith("/api/v1")) return clean;
+  if (clean.endsWith("/api")) return `${clean}/v1`;
+  return `${clean}/api/v1`;
+}
+
+const API_BASE = resolveApiBase(import.meta.env?.VITE_API_BASE_URL);
 
 async function handleJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -11,6 +19,16 @@ async function handleJson<T>(res: Response): Promise<T> {
 }
 
 export const farmClient = {
+  async getHealth(): Promise<{ status: string; storage: string } | null> {
+    try {
+      const res = await fetch(`${API_BASE}/health`);
+      if (!res.ok) return null;
+      return (await res.json()) as { status: string; storage: string };
+    } catch {
+      return null;
+    }
+  },
+
   async listFarms(): Promise<FarmSummaryItem[]> {
     const data = await handleJson<{ farms: FarmSummaryItem[] }>(
       await fetch(`${API_BASE}/farms`)

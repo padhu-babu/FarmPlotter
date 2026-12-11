@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import os
 from pathlib import Path
 from typing import Optional
@@ -8,17 +10,40 @@ from pydantic import ValidationError
 from werkzeug.exceptions import BadRequest
 
 from repositories.base import ConflictError, FarmRepository
-from repositories.json_repo import JsonFileRepository
+from repositories.cloud_stubs import build_mongo_repository
+from repositories.json_repo import DEFAULT_CROP_PRESETS, JsonFileRepository
 from schemas import CropPreset, FarmDocument, SAFE_ID_RE
 from services.farm_service import FarmService
 
 
+def resolve_storage_backend() -> str:
+    explicit = os.getenv("STORAGE_BACKEND", "").strip().lower()
+    if explicit:
+        return explicit
+    return "mongodb" if os.getenv("MONGODB_URI") else "json"
+
+
 def build_repository() -> FarmRepository:
-    backend = os.getenv("STORAGE_BACKEND", "json").lower()
+    backend = resolve_storage_backend()
     if backend == "json":
         default_dir = Path(__file__).resolve().parent / "data"
         return JsonFileRepository(os.getenv("FARM_DATA_DIR", str(default_dir)))
-    raise RuntimeError(f"Wire FirestoreRepository or MongoRepository for backend={backend!r}")
+    if backend in ("mongo", "mongodb"):
+        uri = os.getenv("MONGODB_URI", "").strip()
+        if not uri:
+            raise RuntimeError("MONGODB_URI must be set when STORAGE_BACKEND=mongodb")
+        db_name = os.getenv("MONGODB_DB", "farmplotter").strip() or "farmplotter"
+        return build_mongo_repository(
+            uri, db_name=db_name, default_crops=DEFAULT_CROP_PRESETS
+        )
+    raise RuntimeError(f"Unsupported STORAGE_BACKEND={backend!r}. Use 'json' or 'mongodb'.")
+
+
+def _resolve_cors_origins() -> str | list[str]:
+    raw = os.getenv("FRONTEND_ORIGINS", "*").strip()
+    if not raw or raw == "*":
+        return "*"
+    return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
 
 def _parse_json_object() -> Optional[dict]:
@@ -35,12 +60,12 @@ def _parse_json_object() -> Optional[dict]:
 
 def create_app(repo: Optional[FarmRepository] = None) -> Flask:
     app = Flask(__name__)
-    CORS(app, resources={r"/api/*": {"origins": "*"}})
+    CORS(app, resources={r"/api/*": {"origins": _resolve_cors_origins()}})
     service = FarmService(repo or build_repository())
 
     @app.get("/api/v1/health")
     def health():
-        return jsonify({"status": "ok", "storage": os.getenv("STORAGE_BACKEND", "json")})
+        return jsonify({"status": "ok", "storage": resolve_storage_backend()})
 
     @app.get("/api/v1/farms")
     def list_farms():

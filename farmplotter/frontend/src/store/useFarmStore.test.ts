@@ -117,4 +117,24 @@ describe("useFarmStore", () => {
     expect(neighborTile.displayUnit).toBe("m");
     expect(neighborTile.x_m).toBeCloseTo(firstTile.x_m + 6, 4);
   });
+
+  it("detects cloud service, backend service, and browser localStorage storage modes", async () => {
+    vi.spyOn(farmClient, "listCropPresets").mockResolvedValue([]);
+    vi.spyOn(farmClient, "listFarms").mockResolvedValue([]);
+    const healthSpy = vi
+      .spyOn(farmClient, "getHealth")
+      .mockResolvedValue({ status: "ok", storage: "mongodb" });
+
+    await useFarmStore.getState().initLoad();
+    expect(useFarmStore.getState().storageBackend).toBe("mongodb");
+
+    healthSpy.mockResolvedValueOnce({ status: "ok", storage: "json" });
+    await useFarmStore.getState().loadFarmsList();
+    expect(useFarmStore.getState().storageBackend).toBe("json");
+
+    vi.spyOn(farmClient, "listFarms").mockRejectedValueOnce(new Error("offline"));
+    healthSpy.mockResolvedValueOnce(null);
+    await useFarmStore.getState().loadFarmsList();
+    expect(useFarmStore.getState().storageBackend).toBe("browser");
+  });
 });

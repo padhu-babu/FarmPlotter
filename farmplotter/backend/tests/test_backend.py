@@ -151,3 +151,75 @@ def test_persists_default_tile_settings(client):
         "showDimensions": True,
         "showHeader": False,
     }
+
+
+def test_mongo_repository_seeds_crops_and_crud(monkeypatch):
+    from app import resolve_storage_backend
+    from repositories.cloud_stubs import MongoRepository
+    from repositories.json_repo import DEFAULT_CROP_PRESETS
+
+    class FakeCollection:
+        def __init__(self):
+            self.docs = []
+
+        def create_index(self, *_args, **_kwargs):
+            return "id_1"
+
+        def estimated_document_count(self):
+            return len(self.docs)
+
+        def insert_many(self, items):
+            self.docs.extend(dict(i) for i in items)
+
+        def insert_one(self, item):
+            self.docs.append(dict(item))
+
+        def find_one(self, filt, _proj=None):
+            for d in self.docs:
+                if all(d.get(k) == v for k, v in filt.items()):
+                    return {k: v for k, v in d.items() if k != "_id"}
+            return None
+
+        def replace_one(self, filt, doc, upsert=False):
+            for idx, d in enumerate(self.docs):
+                if all(d.get(k) == v for k, v in filt.items()):
+                    self.docs[idx] = dict(doc)
+                    return type("Res", (), {"matched_count": 1})()
+            if upsert:
+                self.docs.append(dict(doc))
+            return type("Res", (), {"matched_count": 0})()
+
+        def delete_one(self, filt):
+            before = len(self.docs)
+            self.docs = [d for d in self.docs if not all(d.get(k) == v for k, v in filt.items())]
+            return type("Res", (), {"deleted_count": before - len(self.docs)})()
+
+        def find(self, _filt=None, _proj=None):
+            rows = [{k: v for k, v in d.items() if k != "_id"} for d in self.docs]
+
+            class Cursor(list):
+                def sort(self, key, _dir=1):
+                    return sorted(self, key=lambda r: r.get(key, ""))
+
+            return Cursor(rows)
+
+    class FakeDB:
+        def __init__(self):
+            self.cols = {"farms": FakeCollection(), "crop_presets": FakeCollection()}
+
+        def __getitem__(self, name):
+            return self.cols[name]
+
+    mongo_repo = MongoRepository(FakeDB(), default_crops=DEFAULT_CROP_PRESETS)
+    assert len(mongo_repo.list_crop_presets()) == len(DEFAULT_CROP_PRESETS)
+
+    saved1 = mongo_repo.save_farm(FarmDocument(id="atlas-farm", name="Atlas Plot"))
+    assert saved1.revision == 1
+    saved2 = mongo_repo.save_farm(FarmDocument(id="atlas-farm", name="Atlas Plot 2"))
+    assert saved2.revision == 2
+    assert mongo_repo.list_farms()[0]["id"] == "atlas-farm"
+    assert mongo_repo.delete_farm("atlas-farm") is True
+
+    monkeypatch.setenv("MONGODB_URI", "mongodb+srv://example")
+    monkeypatch.delenv("STORAGE_BACKEND", raising=False)
+    assert resolve_storage_backend() == "mongodb"

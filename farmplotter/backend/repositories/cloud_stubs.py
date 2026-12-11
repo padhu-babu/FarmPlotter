@@ -77,9 +77,15 @@ class FirestoreRepository(FarmRepository):
 
 
 class MongoRepository(FarmRepository):
-    def __init__(self, mongo_db) -> None:
+    def __init__(
+        self, mongo_db, default_crops: Optional[list[dict]] = None
+    ) -> None:
         self.farms = mongo_db["farms"]
         self.crops = mongo_db["crop_presets"]
+        self.farms.create_index("id", unique=True)
+        self.crops.create_index("id", unique=True)
+        if default_crops and self.crops.estimated_document_count() == 0:
+            self.crops.insert_many([dict(c) for c in default_crops])
 
     def list_farms(self) -> list[dict]:
         return [
@@ -91,7 +97,7 @@ class MongoRepository(FarmRepository):
             }
             for d in self.farms.find(
                 {}, {"_id": 0, "id": 1, "name": 1, "updatedAt": 1, "tiles": 1}
-            )
+            ).sort("id", 1)
         ]
 
     def get_farm(self, farm_id: str) -> Optional[FarmDocument]:
@@ -148,3 +154,12 @@ class MongoRepository(FarmRepository):
             {"id": preset.id}, preset.model_dump(mode="json"), upsert=True
         )
         return preset
+
+
+def build_mongo_repository(
+    uri: str, db_name: str = "farmplotter", default_crops: Optional[list[dict]] = None
+) -> MongoRepository:
+    from pymongo import MongoClient
+
+    client = MongoClient(uri, serverSelectionTimeoutMS=5000)
+    return MongoRepository(client[db_name], default_crops=default_crops)

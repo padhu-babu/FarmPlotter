@@ -1,12 +1,17 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   Calendar,
+  Cloud,
   Copy,
+  HardDrive,
   HelpCircle,
   LayoutGrid,
+  Loader2,
   Plus,
+  RefreshCw,
   Search,
+  Server,
   Sprout,
   Trash2,
   X,
@@ -19,6 +24,8 @@ const UNITS: LengthUnit[] = ["ft", "m", "in", "cm"];
 export function FarmlandsHome() {
   const farmsList = useFarmStore((s) => s.farmsList);
   const farmsLoading = useFarmStore((s) => s.farmsLoading);
+  const storageBackend = useFarmStore((s) => s.storageBackend);
+  const loadFarmsList = useFarmStore((s) => s.loadFarmsList);
   const openFarm = useFarmStore((s) => s.openFarm);
   const createFarm = useFarmStore((s) => s.createFarm);
   const duplicateFarmById = useFarmStore((s) => s.duplicateFarmById);
@@ -32,6 +39,16 @@ export function FarmlandsHome() {
   const [withStarterBeds, setWithStarterBeds] = useState(true);
   const [creating, setCreating] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [wakingHint, setWakingHint] = useState(false);
+
+  useEffect(() => {
+    if (!farmsLoading) {
+      setWakingHint(false);
+      return;
+    }
+    const timer = setTimeout(() => setWakingHint(true), 3000);
+    return () => clearTimeout(timer);
+  }, [farmsLoading]);
 
   const filteredFarms = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -78,6 +95,46 @@ export function FarmlandsHome() {
         </div>
 
         <div className="flex items-center gap-2.5">
+          {storageBackend === "checking" ? (
+            <span
+              data-testid="storage-badge"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-full border bg-[#F7FAF8] text-[#4A6355] border-[#D1E7D8]"
+            >
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <span>Checking Storage</span>
+            </span>
+          ) : storageBackend === "browser" ? (
+            <button
+              type="button"
+              data-testid="storage-badge"
+              onClick={() => void loadFarmsList()}
+              title="Backend unreachable — storing in browser localStorage. Click to retry service connection."
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-full border bg-[#FEF3C7] text-[#B45309] border-[#FDE68A] hover:bg-[#FDE68A]/50 cursor-pointer transition-colors"
+            >
+              <HardDrive className="w-3.5 h-3.5" />
+              <span>Local Storage</span>
+              <RefreshCw className="w-3 h-3 opacity-75" />
+            </button>
+          ) : storageBackend === "mongodb" ? (
+            <span
+              data-testid="storage-badge"
+              title="Connected to cloud database service (MongoDB)"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-full border bg-[#ECF7F0] text-[#1F7A4C] border-[#D1E7D8]"
+            >
+              <Cloud className="w-3.5 h-3.5" />
+              <span>Cloud Service</span>
+            </span>
+          ) : (
+            <span
+              data-testid="storage-badge"
+              title="Connected to FarmPlotter backend API service"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-full border bg-[#ECF7F0] text-[#1F7A4C] border-[#D1E7D8]"
+            >
+              <Server className="w-3.5 h-3.5" />
+              <span>Backend Service</span>
+            </span>
+          )}
+
           <button
             type="button"
             data-tour="home-tour-trigger"
@@ -134,13 +191,20 @@ export function FarmlandsHome() {
         </div>
 
         {farmsLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[1, 2, 3].map((n) => (
-              <div
-                key={n}
-                className="h-40 rounded-2xl bg-white border border-[#D1E7D8] animate-pulse p-5"
-              />
-            ))}
+          <div className="flex flex-col gap-3">
+            {wakingHint && (
+              <div className="bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] text-xs rounded-xl px-4 py-2.5">
+                Connecting to the backend server (free-tier servers can take ~30s to wake up from sleep)...
+              </div>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[1, 2, 3].map((n) => (
+                <div
+                  key={n}
+                  className="h-40 rounded-2xl bg-white border border-[#D1E7D8] animate-pulse p-5"
+                />
+              ))}
+            </div>
           </div>
         ) : filteredFarms.length === 0 ? (
           <div
