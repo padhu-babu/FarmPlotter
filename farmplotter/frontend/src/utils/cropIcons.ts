@@ -49,28 +49,47 @@ export const CROP_ICON_CATALOG: CropIconEntry[] = [
   { iconId: "openmoji:droplet", label: "Irrigation", category: "structure", keywords: ["water", "pond", "tank", "drip"] },
 ];
 
-const FALLBACK_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72"><circle cx="36" cy="36" r="24" fill="#ECF7F0" stroke="#1F7A4C" stroke-width="4"/><path d="M36 50V26M36 32c-8 0-12-6-12-12 8 0 12 4 12 12Zm0 4c8 0 12-6 12-12-8 0-12 4-12 12Z" fill="#2E9E63"/></svg>';
+const FALLBACK_BODY =
+  '<circle cx="36" cy="36" r="24" fill="#ECF7F0" stroke="#1F7A4C" stroke-width="4"/><path d="M36 50V26M36 32c-8 0-12-6-12-12 8 0 12 4 12 12Zm0 4c8 0 12-6 12-12-8 0-12 4-12 12Z" fill="#2E9E63"/>';
 
+export interface CropIconSymbolContent {
+  viewBox: string;
+  body: string;
+}
+
+const symbolCache = new Map<string, CropIconSymbolContent>();
 const svgCache = new Map<string, string>();
 const dataUriCache = new Map<string, string>();
 const imageCache = new Map<string, HTMLImageElement>();
+
+export function getCropIconSymbolContent(iconId?: string): CropIconSymbolContent {
+  const key = iconId || "openmoji:seedling";
+  const cached = symbolCache.get(key);
+  if (cached) return cached;
+
+  const iconName = key.includes(":") ? key.split(":")[1] : key;
+  const iconData = getIconData(openmojiIcons, iconName);
+  if (!iconData) {
+    const fallback = { viewBox: "0 0 72 72", body: FALLBACK_BODY };
+    symbolCache.set(key, fallback);
+    return fallback;
+  }
+
+  const renderData = iconToSVG(iconData, { width: "100%", height: "100%" });
+  const content = {
+    viewBox: renderData.attributes.viewBox || "0 0 72 72",
+    body: replaceIDs(renderData.body),
+  };
+  symbolCache.set(key, content);
+  return content;
+}
 
 export function getCropIconSvg(iconId?: string): string {
   const key = iconId || "openmoji:seedling";
   const cached = svgCache.get(key);
   if (cached) return cached;
 
-  const iconName = key.includes(":") ? key.split(":")[1] : key;
-  const iconData = getIconData(openmojiIcons, iconName);
-  if (!iconData) {
-    svgCache.set(key, FALLBACK_SVG);
-    return FALLBACK_SVG;
-  }
-
-  const renderData = iconToSVG(iconData, { width: "100%", height: "100%" });
-  const body = replaceIDs(renderData.body);
-  const viewBox = renderData.attributes.viewBox || "0 0 72 72";
+  const { viewBox, body } = getCropIconSymbolContent(key);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${body}</svg>`;
   svgCache.set(key, svg);
   return svg;

@@ -1,19 +1,15 @@
 import {
-  computeSubdivision,
+  buildCropSummary,
+  computeBlueprintLayout,
   formatArea,
-  formatDimension,
-} from "./geometry";
-import { getCropIconDataUri } from "./cropIcons";
-import type { FarmDocument, Tile, TileStatus } from "../types/farm";
+  type BlueprintExportOptions,
+  type CropLegendRow,
+} from "./blueprintLayout";
+import { getCropIconSymbolContent } from "./cropIcons";
+import type { FarmDocument } from "../types/farm";
 
-export interface SvgExportOptions {
-  paperSize?: "a4" | "letter";
-  orientation?: "landscape" | "portrait";
-  showCells?: boolean;
-  showDimensions?: boolean;
-  showPlanned?: boolean;
-  showLegend?: boolean;
-}
+export type SvgExportOptions = BlueprintExportOptions;
+export { buildCropSummary, type CropLegendRow };
 
 const escapeXml = (s: string) =>
   s
@@ -23,71 +19,15 @@ const escapeXml = (s: string) =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;");
 
-const safeHex = (hex: string, fallback: string) =>
-  /^#[0-9A-Fa-f]{6}$/.test(hex) ? hex : fallback;
-
-export interface CropLegendRow {
-  key: string;
-  label: string;
-  status: TileStatus;
-  fillColor: string;
-  borderColor: string;
-  bedCount: number;
-  areaSqM: number;
-  plantCount: number;
-}
-
-export function buildCropSummary(tiles: Tile[]): CropLegendRow[] {
-  const map = new Map<string, CropLegendRow>();
-  for (const t of tiles) {
-    const sub = computeSubdivision(t);
-    const label = t.style.label.trim() || "Untitled Plot";
-    const key = `${label}::${t.status}`;
-    const existing = map.get(key);
-    const areaSqM = t.width_m * t.height_m;
-    if (existing) {
-      existing.bedCount += 1;
-      existing.areaSqM += areaSqM;
-      existing.plantCount += sub.cellCount;
-    } else {
-      map.set(key, {
-        key,
-        label,
-        status: t.status,
-        fillColor: safeHex(t.style.fillColor, "#ECF7F0"),
-        borderColor: safeHex(t.style.borderColor, "#1F7A4C"),
-        bedCount: 1,
-        areaSqM,
-        plantCount: sub.cellCount,
-      });
-    }
-  }
-  return Array.from(map.values()).sort((a, b) => b.plantCount - a.plantCount);
-}
-
 export function farmLayoutToSVG(
   farm: FarmDocument,
   options: SvgExportOptions = {}
 ): string {
-  const paper = options.paperSize ?? "a4";
-  const orientation = options.orientation ?? "landscape";
-  const showCells = options.showCells ?? true;
-  const showDimensions = options.showDimensions ?? true;
-  const showPlanned = options.showPlanned ?? true;
   const showLegend = options.showLegend ?? true;
+  const layout = computeBlueprintLayout(farm, options);
+  const { pageW, pageH, margin, colX } = layout;
 
-  const baseW = paper === "a4" ? 297 : 279.4;
-  const baseH = paper === "a4" ? 210 : 215.9;
-  const pageW = orientation === "landscape" ? Math.max(baseW, baseH) : Math.min(baseW, baseH);
-  const pageH = orientation === "landscape" ? Math.min(baseW, baseH) : Math.max(baseW, baseH);
-
-  const margin = 15;
-  const headerH = 16;
-  const tiles = showPlanned
-    ? farm.tiles
-    : farm.tiles.filter((t) => t.status === "active");
-
-  if (tiles.length === 0) {
+  if (layout.tiles.length === 0) {
     return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${pageW}mm" height="${pageH}mm" viewBox="0 0 ${pageW} ${pageH}">
   <rect width="100%" height="100%" fill="#FFFFFF"/>
@@ -96,143 +36,130 @@ export function farmLayoutToSVG(
 </svg>`;
   }
 
-  const legendRows = showLegend ? buildCropSummary(tiles) : [];
-  const visibleRows = legendRows.slice(0, 6);
-  const legendH = showLegend ? 14 + Math.max(1, visibleRows.length) * 5.2 : 8;
+  const clipDefs = layout.tiles
+    .map(
+      (tile, idx) =>
+        `<clipPath id="tile-clip-${idx}"><rect x="${tile.tx.toFixed(2)}" y="${tile.ty.toFixed(2)}" width="${tile.tw.toFixed(2)}" height="${tile.th.toFixed(2)}" rx="1"/></clipPath>`
+    )
+    .join("\n    ");
 
-  const minX = Math.min(...tiles.map((t) => t.x_m));
-  const minY = Math.min(...tiles.map((t) => t.y_m));
-  const maxX = Math.max(...tiles.map((t) => t.x_m + t.width_m));
-  const maxY = Math.max(...tiles.map((t) => t.y_m + t.height_m));
-
-  const worldW = Math.max(0.5, maxX - minX);
-  const worldH = Math.max(0.5, maxY - minY);
-  const drawW = pageW - margin * 2;
-  const drawH = Math.max(40, pageH - margin * 2 - headerH - legendH);
-  const mmPerM = Math.min(drawW / worldW, drawH / worldH);
-  const originX = margin + (drawW - worldW * mmPerM) / 2;
-  const originY = margin + headerH + (drawH - worldH * mmPerM) / 2;
-  const scaleDenom = Math.max(1, Math.round(1000 / mmPerM));
-
-  // Choose clean graphical scale bar length in meters
-  const niceMeters = [0.5, 1, 2, 5, 10, 20, 50];
-  const barMeters =
-    niceMeters.find((m) => m * mmPerM >= 18 && m * mmPerM <= 42) ?? 2;
-  const barMm = barMeters * mmPerM;
-  const barLabel = formatDimension(barMeters, farm.defaultUnit, 1);
-
-  const clipDefs = tiles
-    .map((tile, idx) => {
-      const tx = originX + (tile.x_m - minX) * mmPerM;
-      const ty = originY + (tile.y_m - minY) * mmPerM;
-      const tw = tile.width_m * mmPerM;
-      const th = tile.height_m * mmPerM;
-      return `<clipPath id="tile-clip-${idx}"><rect x="${tx.toFixed(2)}" y="${ty.toFixed(2)}" width="${tw.toFixed(2)}" height="${th.toFixed(2)}" rx="1"/></clipPath>`;
+  const iconSymbolIds = new Map<string, string>();
+  for (const tile of layout.tiles) {
+    const key = tile.iconId || "openmoji:seedling";
+    if (!iconSymbolIds.has(key)) {
+      iconSymbolIds.set(key, `crop-icon-${iconSymbolIds.size}`);
+    }
+  }
+  const iconSymbolDefs = Array.from(iconSymbolIds.entries())
+    .map(([key, symId]) => {
+      const { viewBox, body } = getCropIconSymbolContent(key);
+      return `<symbol id="${symId}" viewBox="${escapeXml(viewBox)}">${body}</symbol>`;
     })
     .join("\n    ");
 
-  const tileSvg = tiles
+  const tileSvg = layout.tiles
     .map((tile, idx) => {
-      const tx = originX + (tile.x_m - minX) * mmPerM;
-      const ty = originY + (tile.y_m - minY) * mmPerM;
-      const tw = tile.width_m * mmPerM;
-      const th = tile.height_m * mmPerM;
-      const fill =
-        tile.status === "planned"
-          ? "#ECF7F0"
-          : safeHex(tile.style.fillColor, "#ECF7F0");
-      const border =
-        tile.status === "planned"
-          ? "#4CAF7D"
-          : safeHex(tile.style.borderColor, "#1F7A4C");
-      const dashAttr =
-        tile.status === "planned" ? 'stroke-dasharray="2.2,1.5"' : "";
-      const sub = computeSubdivision(tile);
-
-      const cellsSvg = showCells
-        ? sub.cells
-            .map((c) => {
-              const cx = tx + c.cx_m * mmPerM;
-              const cy = ty + c.cy_m * mmPerM;
-              const rx = tx + c.x_m * mmPerM;
-              const ry = ty + c.y_m * mmPerM;
-              const rw = c.w_m * mmPerM;
-              const rh = c.h_m * mmPerM;
-              const dotR = Math.min(0.85, Math.max(0.3, Math.min(rw, rh) * 0.12));
-              return (
-                `<rect x="${rx.toFixed(2)}" y="${ry.toFixed(2)}" width="${rw.toFixed(2)}" height="${rh.toFixed(2)}" fill="none" stroke="#1F7A4C" stroke-opacity="0.28" stroke-width="0.2"/>` +
-                `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${dotR.toFixed(2)}" fill="#1F7A4C" fill-opacity="0.85"/>`
-              );
-            })
-            .join("")
-        : "";
-
-      const iconSize = Math.min(4.2, Math.max(2.4, Math.min(tw, th) * 0.22));
-      const iconUri = getCropIconDataUri(tile.style.iconId);
-      const showIcon = tw >= 10 && th >= 8;
-      const labelFontSize = Math.min(3.2, Math.max(1.8, tw * 0.09));
-      const dimLabel = `${formatDimension(tile.width_m, tile.displayUnit)} × ${formatDimension(tile.height_m, tile.displayUnit)} (${sub.cellCount})`;
+      const dashAttr = tile.isPlanned ? 'stroke-dasharray="2.2,1.5"' : "";
+      const iconSymId = iconSymbolIds.get(tile.iconId || "openmoji:seedling")!;
+      const cellIconOpacity = tile.isPlanned ? ' opacity="0.65"' : "";
+      const cellsSvg = tile.cells
+        .map((c) => {
+          const rectSvg = `<rect x="${c.rx.toFixed(2)}" y="${c.ry.toFixed(2)}" width="${c.rw.toFixed(2)}" height="${c.rh.toFixed(2)}" fill="none" stroke="#1F7A4C" stroke-opacity="0.28" stroke-width="0.2"/>`;
+          if (c.cellIconSize !== null) {
+            const ix = c.cx - c.cellIconSize / 2;
+            const iy = c.cy - c.cellIconSize / 2;
+            return (
+              rectSvg +
+              `<use href="#${iconSymId}" x="${ix.toFixed(2)}" y="${iy.toFixed(2)}" width="${c.cellIconSize.toFixed(2)}" height="${c.cellIconSize.toFixed(2)}"${cellIconOpacity}/>`
+            );
+          }
+          return (
+            rectSvg +
+            `<circle cx="${c.cx.toFixed(2)}" cy="${c.cy.toFixed(2)}" r="${c.dotR.toFixed(2)}" fill="#1F7A4C" fill-opacity="0.85"/>`
+          );
+        })
+        .join("");
 
       const statusBadge =
-        tile.status === "planned" && tw >= 14 && th >= 9
-          ? `<rect x="${(tx + 1.2).toFixed(2)}" y="${(ty + 1.1).toFixed(2)}" width="11.5" height="3.2" rx="0.8" fill="#FEF3C7"/>
-             <text x="${(tx + 6.95).toFixed(2)}" y="${(ty + 3.35).toFixed(2)}" text-anchor="middle" font-family="Inter, sans-serif" font-size="1.9" font-weight="700" fill="#B45309">PLANNED</text>`
+        tile.isPlanned && tile.tw >= 14 && tile.th >= 9
+          ? `<rect x="${(tile.tx + 1.2).toFixed(2)}" y="${(tile.ty + 1.1).toFixed(2)}" width="11.5" height="3.2" rx="0.8" fill="#FEF3C7"/>
+             <text x="${(tile.tx + 6.95).toFixed(2)}" y="${(tile.ty + 3.35).toFixed(2)}" text-anchor="middle" font-family="Inter, sans-serif" font-size="1.9" font-weight="700" fill="#B45309">PLANNED</text>`
           : "";
+
+      const labelY = tile.ty + Math.min(tile.th * 0.45, 5.2);
+      const pillW = Math.min(
+        tile.tw - 4,
+        Math.max(10, tile.label.length * tile.labelFontSize * 0.62 + 3.6)
+      );
+      const pillH = tile.labelFontSize + 1.4;
+      const pillX = tile.tx + tile.tw / 2 - pillW / 2;
+      const pillY = labelY - tile.labelFontSize - 0.15;
+
+      const dimY = tile.ty + tile.th - 1.5;
+      const dimPillW = tile.dimText
+        ? Math.min(tile.tw - 4, Math.max(12, tile.dimText.length * 1.15 + 3))
+        : 0;
 
       return `
         <g clip-path="url(#tile-clip-${idx})">
-          <rect x="${tx.toFixed(2)}" y="${ty.toFixed(2)}" width="${tw.toFixed(2)}" height="${th.toFixed(2)}"
-                fill="${fill}" fill-opacity="0.72" stroke="${border}" stroke-width="0.55" ${dashAttr} rx="1"/>
+          <rect x="${tile.tx.toFixed(2)}" y="${tile.ty.toFixed(2)}" width="${tile.tw.toFixed(2)}" height="${tile.th.toFixed(2)}"
+                fill="${tile.fill}" fill-opacity="0.72" stroke="${tile.border}" stroke-width="0.55" ${dashAttr} rx="1"/>
           ${cellsSvg}
           ${statusBadge}
-          ${showIcon ? `<image href="${escapeXml(iconUri)}" x="${(tx + tw - iconSize - 1.2).toFixed(2)}" y="${(ty + 1.0).toFixed(2)}" width="${iconSize.toFixed(2)}" height="${iconSize.toFixed(2)}"/>` : ""}
-          <text x="${(tx + tw / 2).toFixed(2)}" y="${(ty + Math.min(th * 0.45, 5.2)).toFixed(2)}" text-anchor="middle"
-                font-family="Inter, sans-serif" font-size="${labelFontSize.toFixed(2)}" font-weight="600" fill="#14261C">${escapeXml(tile.style.label)}</text>
+          ${tile.showIcon ? `<use href="#${iconSymId}" x="${(tile.tx + tile.tw - tile.iconSize - 1.2).toFixed(2)}" y="${(tile.ty + 1.0).toFixed(2)}" width="${tile.iconSize.toFixed(2)}" height="${tile.iconSize.toFixed(2)}"/>` : ""}
+          <rect x="${pillX.toFixed(2)}" y="${pillY.toFixed(2)}" width="${pillW.toFixed(2)}" height="${pillH.toFixed(2)}" rx="0.8" fill="#FFFFFF" fill-opacity="0.82"/>
+          <text x="${(tile.tx + tile.tw / 2).toFixed(2)}" y="${labelY.toFixed(2)}" text-anchor="middle"
+                font-family="Inter, sans-serif" font-size="${tile.labelFontSize.toFixed(2)}" font-weight="600" fill="#14261C">${escapeXml(tile.label)}</text>
           ${
-            showDimensions && tile.style.showDimensions && th >= 7
-              ? `<text x="${(tx + tw / 2).toFixed(2)}" y="${(ty + th - 1.5).toFixed(2)}" text-anchor="middle"
-                    font-family="Inter, sans-serif" font-size="2.1" fill="#4A6355">${escapeXml(dimLabel)}</text>`
+            tile.dimText
+              ? `<rect x="${(tile.tx + tile.tw / 2 - dimPillW / 2).toFixed(2)}" y="${(dimY - 2.3).toFixed(2)}" width="${dimPillW.toFixed(2)}" height="3.0" rx="0.6" fill="#FFFFFF" fill-opacity="0.82"/>
+                 <text x="${(tile.tx + tile.tw / 2).toFixed(2)}" y="${dimY.toFixed(2)}" text-anchor="middle"
+                    font-family="Inter, sans-serif" font-size="2.1" fill="#4A6355">${escapeXml(tile.dimText)}</text>`
               : ""
           }
         </g>`;
     })
     .join("\n");
 
-  const legendY = pageH - margin - legendH + 3;
-  const totalPlants = tiles.reduce((acc, t) => acc + computeSubdivision(t).cellCount, 0);
+  const { legendY, legendRows, visibleLegendRows, totalPlants } = layout;
+  const extraCount = legendRows.length - visibleLegendRows.length;
   const legendSvg = showLegend
     ? `
   <line x1="${margin}" y1="${legendY}" x2="${pageW - margin}" y2="${legendY}" stroke="#D1E7D8" stroke-width="0.4"/>
-  <text x="${margin}" y="${legendY + 4.8}" font-family="Inter, sans-serif" font-size="3.1" font-weight="700" fill="#1F7A4C">Crop Legend &amp; Planting Summary (${tiles.length} Beds • ${totalPlants} Plants)</text>
-  <text x="${margin}" y="${legendY + 9.2}" font-family="Inter, sans-serif" font-size="2.3" font-weight="700" fill="#4A6355">CROP</text>
-  <text x="${margin + 72}" y="${legendY + 9.2}" font-family="Inter, sans-serif" font-size="2.3" font-weight="700" fill="#4A6355">STATUS</text>
-  <text x="${margin + 104}" y="${legendY + 9.2}" font-family="Inter, sans-serif" font-size="2.3" font-weight="700" fill="#4A6355">BEDS</text>
-  <text x="${margin + 126}" y="${legendY + 9.2}" font-family="Inter, sans-serif" font-size="2.3" font-weight="700" fill="#4A6355">AREA</text>
-  <text x="${margin + 156}" y="${legendY + 9.2}" font-family="Inter, sans-serif" font-size="2.3" font-weight="700" fill="#4A6355">PLANTS</text>
-  ${visibleRows
+  <text x="${margin}" y="${legendY + 4.8}" font-family="Inter, sans-serif" font-size="3.1" font-weight="700" fill="#1F7A4C">Crop Legend &amp; Planting Summary (${layout.tiles.length} Beds • ${totalPlants} Plants)</text>
+  <text x="${colX.crop.toFixed(2)}" y="${legendY + 9.2}" font-family="Inter, sans-serif" font-size="2.3" font-weight="700" fill="#4A6355">CROP</text>
+  <text x="${colX.status.toFixed(2)}" y="${legendY + 9.2}" font-family="Inter, sans-serif" font-size="2.3" font-weight="700" fill="#4A6355">STATUS</text>
+  <text x="${colX.beds.toFixed(2)}" y="${legendY + 9.2}" font-family="Inter, sans-serif" font-size="2.3" font-weight="700" fill="#4A6355">BEDS</text>
+  <text x="${colX.area.toFixed(2)}" y="${legendY + 9.2}" font-family="Inter, sans-serif" font-size="2.3" font-weight="700" fill="#4A6355">AREA</text>
+  <text x="${colX.plants.toFixed(2)}" y="${legendY + 9.2}" font-family="Inter, sans-serif" font-size="2.3" font-weight="700" fill="#4A6355">PLANTS</text>
+  ${visibleLegendRows
     .map((row, idx) => {
       const ry = legendY + 13.8 + idx * 4.8;
       const statusColor = row.status === "planned" ? "#B45309" : "#1F7A4C";
+      const dashAttr = row.status === "planned" ? 'stroke-dasharray="1.1,0.8"' : "";
       return `
-  <rect x="${margin}" y="${(ry - 2.6).toFixed(2)}" width="3.2" height="3.2" rx="0.5" fill="${row.fillColor}" stroke="${row.borderColor}" stroke-width="0.35"/>
-  <text x="${margin + 5}" y="${ry.toFixed(2)}" font-family="Inter, sans-serif" font-size="2.6" fill="#14261C">${escapeXml(row.label)}</text>
-  <text x="${margin + 72}" y="${ry.toFixed(2)}" font-family="Inter, sans-serif" font-size="2.5" font-weight="600" fill="${statusColor}">${row.status === "planned" ? "Planned" : "Active"}</text>
-  <text x="${margin + 104}" y="${ry.toFixed(2)}" font-family="Inter, sans-serif" font-size="2.6" fill="#14261C">${row.bedCount}</text>
-  <text x="${margin + 126}" y="${ry.toFixed(2)}" font-family="Inter, sans-serif" font-size="2.6" fill="#14261C">${escapeXml(formatArea(row.areaSqM, farm.defaultUnit))}</text>
-  <text x="${margin + 156}" y="${ry.toFixed(2)}" font-family="Inter, sans-serif" font-size="2.6" font-weight="600" fill="#14261C">${row.plantCount}</text>`;
+  <rect x="${colX.crop.toFixed(2)}" y="${(ry - 2.6).toFixed(2)}" width="3.2" height="3.2" rx="0.5" fill="${row.fillColor}" stroke="${row.borderColor}" stroke-width="0.35" ${dashAttr}/>
+  <text x="${(colX.crop + 5).toFixed(2)}" y="${ry.toFixed(2)}" font-family="Inter, sans-serif" font-size="2.6" fill="#14261C">${escapeXml(row.label)}</text>
+  <text x="${colX.status.toFixed(2)}" y="${ry.toFixed(2)}" font-family="Inter, sans-serif" font-size="2.5" font-weight="600" fill="${statusColor}">${row.status === "planned" ? "Planned" : "Active"}</text>
+  <text x="${colX.beds.toFixed(2)}" y="${ry.toFixed(2)}" font-family="Inter, sans-serif" font-size="2.6" fill="#14261C">${row.bedCount}</text>
+  <text x="${colX.area.toFixed(2)}" y="${ry.toFixed(2)}" font-family="Inter, sans-serif" font-size="2.6" fill="#14261C">${escapeXml(formatArea(row.areaSqM, farm.defaultUnit))}</text>
+  <text x="${colX.plants.toFixed(2)}" y="${ry.toFixed(2)}" font-family="Inter, sans-serif" font-size="2.6" font-weight="600" fill="#14261C">${row.plantCount}</text>`;
     })
-    .join("")}`
-    : `<text x="${margin}" y="${pageH - margin - 2}" font-family="Inter, sans-serif" font-size="2.8" fill="#4A6355">Total Beds: ${tiles.length} • Total Plants: ${totalPlants} • Generated by FarmPlotter</text>`;
+    .join("")}
+  ${
+    extraCount > 0
+      ? `<text x="${margin}" y="${(legendY + 13.8 + visibleLegendRows.length * 4.8 + 0.5).toFixed(2)}" font-family="Inter, sans-serif" font-size="2.2" fill="#4A6355">+${extraCount} more crop${extraCount === 1 ? "" : "s"} in full schedule</text>`
+      : ""
+  }`
+    : `<text x="${margin}" y="${pageH - margin - 2}" font-family="Inter, sans-serif" font-size="2.8" fill="#4A6355">Total Beds: ${layout.tiles.length} • Total Plants: ${totalPlants} • Generated by FarmPlotter</text>`;
 
-  const compassX = pageW - margin - 8;
-  const compassY = margin + 10.5;
-  const scaleX = pageW - margin - 18 - barMm;
-  const scaleY = margin + 10.5;
+  const { compassX, compassY, scaleX, scaleY, barMm, barLabel, scaleDenom } = layout;
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${pageW}mm" height="${pageH}mm" viewBox="0 0 ${pageW} ${pageH}">
   <defs>
     ${clipDefs}
+    ${iconSymbolDefs}
   </defs>
   <rect width="100%" height="100%" fill="#FFFFFF"/>
   <rect x="${margin - 3}" y="${margin - 3}" width="${pageW - 2 * (margin - 3)}" height="${pageH - 2 * (margin - 3)}" fill="none" stroke="#D1E7D8" stroke-width="0.5"/>

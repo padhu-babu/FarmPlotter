@@ -87,4 +87,25 @@ describe("farmLayoutToSVG", () => {
     expect(svgActiveOnly).toContain("Roma Tomatoes");
     expect(svgActiveOnly).not.toContain("Sweet Basil");
   });
+
+  it("renders crop icon symbols in cells when showCellIcons is true and falls back to dots when false", () => {
+    const svgWithIcons = farmLayoutToSVG(sampleFarm, { showPlanned: true });
+    expect(svgWithIcons).toContain('<symbol id="crop-icon-0"');
+    // 1 header icon + 8 cell icons for Roma Tomatoes (since centerGap produces 8 cells)
+    const tomatoUses = svgWithIcons.match(/href="#crop-icon-0"/g) ?? [];
+    expect(tomatoUses.length).toBeGreaterThan(1);
+
+    const noCellIconFarm: FarmDocument = {
+      ...sampleFarm,
+      tiles: sampleFarm.tiles.map((t) => ({
+        ...t,
+        style: { ...t.style, showCellIcons: false },
+      })),
+    };
+    const svgDotsOnly = farmLayoutToSVG(noCellIconFarm, { showPlanned: true });
+    expect(svgDotsOnly).toContain("<circle");
+    // Only header icons remain (2 tiles => 2 <use> tags)
+    const headerUsesOnly = svgDotsOnly.match(/<use /g) ?? [];
+    expect(headerUsesOnly.length).toBe(2);
+  });
 });

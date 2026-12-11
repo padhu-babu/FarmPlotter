@@ -2,10 +2,10 @@
   "id": "north-ridge-homestead",
   "schemaVersion": "1.0.0",
   "name": "Testing",
-  "defaultUnit": "m",
-  "revision": 45,
+  "defaultUnit": "ft",
+  "revision": 165,
   "createdAt": "2026-12-11T04:27:47.447Z",
-  "updatedAt": "2026-12-11T04:38:00.368241+00:00",
+  "updatedAt": "2026-12-11T05:21:00.479852+00:00",
   "tiles": [
     {
       "id": "bed-tomatoes",
@@ -78,6 +78,120 @@
         "label": "Lemon",
         "variety": null,
         "iconId": "openmoji:lemon",
+        "labelFontSize": "md",
+        "showCellIcons": true,
+        "showDimensions": true
+      }
+    },
+    {
+      "id": "tile_mxiira94_ddr5",
+      "x_m": 8.0772,
+      "y_m": -2.1336,
+      "width_m": 6.5532,
+      "height_m": 3.6576,
+      "displayUnit": "ft",
+      "status": "active",
+      "cropPresetId": null,
+      "plantedAt": null,
+      "expectedHarvestAt": null,
+      "notes": null,
+      "subdivision": {
+        "mode": "grid_count",
+        "gridCount": {
+          "rows": 12,
+          "cols": 4
+        },
+        "centerGap": {
+          "gapX_m": 0.41148000000000007,
+          "gapY_m": 0.45720000000000005,
+          "displayUnit": "ft",
+          "edgeMarginMode": "half_gap",
+          "customMargin_m": 0.0,
+          "centerRemainder": true
+        }
+      },
+      "style": {
+        "fillColor": "#caded2",
+        "borderColor": "#0e1311",
+        "label": "Mushroom",
+        "variety": null,
+        "iconId": "openmoji:mushroom",
+        "labelFontSize": "md",
+        "showCellIcons": true,
+        "showDimensions": true
+      }
+    },
+    {
+      "id": "tile_mxiirbaa_i16j",
+      "x_m": 8.0772,
+      "y_m": -5.7912,
+      "width_m": 6.5532,
+      "height_m": 3.6576,
+      "displayUnit": "ft",
+      "status": "active",
+      "cropPresetId": "carrot",
+      "plantedAt": null,
+      "expectedHarvestAt": null,
+      "notes": null,
+      "subdivision": {
+        "mode": "grid_count",
+        "gridCount": {
+          "rows": 3,
+          "cols": 10
+        },
+        "centerGap": {
+          "gapX_m": 0.1016,
+          "gapY_m": 0.1016,
+          "displayUnit": "in",
+          "edgeMarginMode": "half_gap",
+          "customMargin_m": 0.0,
+          "centerRemainder": true
+        }
+      },
+      "style": {
+        "fillColor": "#FCEEE3",
+        "borderColor": "#ED8936",
+        "label": "Carrot",
+        "variety": null,
+        "iconId": "openmoji:carrot",
+        "labelFontSize": "md",
+        "showCellIcons": true,
+        "showDimensions": true
+      }
+    },
+    {
+      "id": "tile_mxiirdc5_ybb3",
+      "x_m": 14.6304,
+      "y_m": -9.4488,
+      "width_m": 6.5532,
+      "height_m": 3.6576,
+      "displayUnit": "ft",
+      "status": "active",
+      "cropPresetId": null,
+      "plantedAt": null,
+      "expectedHarvestAt": null,
+      "notes": null,
+      "subdivision": {
+        "mode": "grid_count",
+        "gridCount": {
+          "rows": 10,
+          "cols": 2
+        },
+        "centerGap": {
+          "gapX_m": 0.45720000000000005,
+          "gapY_m": 0.45720000000000005,
+          "displayUnit": "ft",
+          "edgeMarginMode": "half_gap",
+          "customMargin_m": 0.0,
+          "centerRemainder": true
+        }
+      },
+      "style": {
+        "fillColor": "#FEF8E6",
+        "borderColor": "#D69E2E",
+        "label": "Mango",
+        "variety": "Alphonse",
+        "iconId": "openmoji:mango",
         "labelFontSize": "md",
         "showCellIcons": true,
         "showDimensions": true

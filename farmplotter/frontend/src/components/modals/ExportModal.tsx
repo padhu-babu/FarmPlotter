@@ -70,13 +70,13 @@ export function ExportModal({ stageRef }: ExportModalProps) {
     }
 
     if (format === "pdf") {
-      withoutSelection(() => {
-        exportFarmPDF(stageRef.current, farm, {
-          paperSize,
-          orientation,
-          showPlanned,
-          showTable: showLegend,
-        });
+      void exportFarmPDF(farm, {
+        paperSize,
+        orientation,
+        showCells,
+        showDimensions,
+        showPlanned,
+        showTable: showLegend,
       });
       return;
     }
