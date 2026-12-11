@@ -1,5 +1,13 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type Konva from "konva";
+import {
+  ChevronDown,
+  ChevronUp,
+  LayoutGrid,
+  Palette,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { TopCommandBar } from "./components/layout/TopCommandBar";
 import { CropStudioSidebar } from "./components/panels/CropStudioSidebar";
 import { TileInspector } from "./components/panels/TileInspector";
@@ -12,8 +20,13 @@ import { useFarmStore } from "./store/useFarmStore";
 import { farmLayoutToSVG } from "./utils/svgExporter";
 import { toMeters } from "./utils/geometry";
 
+type MobilePanel = "canvas" | "studio" | "inspector";
+
 export function App() {
   const stageRef = useRef<Konva.Stage | null>(null);
+  const [mobilePanel, setMobilePanel] = useState<MobilePanel>("canvas");
+  const [mobileSheetExpanded, setMobileSheetExpanded] = useState(false);
+
   const initLoad = useFarmStore((s) => s.initLoad);
   const activeView = useFarmStore((s) => s.activeView);
   const farm = useFarmStore((s) => s.farm);
@@ -30,6 +43,11 @@ export function App() {
   useEffect(() => {
     void initLoad();
   }, [initLoad]);
+
+  // Reset mobile drawer to canvas when switching farms/home
+  useEffect(() => {
+    setMobilePanel("canvas");
+  }, [activeView, farm.id]);
 
   // Global keyboard shortcuts in editor: Undo/Redo, Delete, Arrow nudging (NFR-02)
   useEffect(() => {
@@ -128,15 +146,153 @@ export function App() {
     );
   }
 
+  const selectedTile = farm.tiles.find((t) => t.id === selectedTileId) ?? null;
+  const mobileSheetOpen = mobilePanel !== "canvas";
+
   return (
     <>
-      <div className="print:hidden w-screen h-screen overflow-hidden flex flex-col bg-white text-[#14261C]">
+      <div className="print:hidden w-full max-w-full h-dvh overflow-hidden flex flex-col bg-white text-[#14261C]">
         <TopCommandBar />
-        <div className="flex flex-1 min-h-0">
-          <CropStudioSidebar />
-          <FarmStage stageRef={stageRef} />
-          <TileInspector />
+
+        <div className="relative flex flex-1 flex-col lg:flex-row min-h-0 overflow-hidden">
+          {/* Desktop Left Sidebar */}
+          <div className="hidden lg:flex h-full">
+            <CropStudioSidebar />
+          </div>
+
+          {/* Center Interactive Canvas (stays visible on mobile above the bottom sheet) */}
+          <div
+            className={
+              mobileSheetOpen
+                ? `${
+                    mobileSheetExpanded
+                      ? "h-[24%] min-h-[128px]"
+                      : "h-[38%] min-h-[168px]"
+                  } shrink-0 border-b border-[#D1E7D8] lg:border-b-0 lg:flex-1 lg:h-full min-w-0 flex`
+                : "flex-1 min-w-0 min-h-0 flex"
+            }
+          >
+            <FarmStage stageRef={stageRef} mobileSheetOpen={mobileSheetOpen} />
+          </div>
+
+          {/* Mobile/Tablet Split-Screen Bottom Sheet (keeps live canvas visible above) */}
+          {mobileSheetOpen && (
+            <div className="lg:hidden flex-1 min-h-0 bg-white flex flex-col overflow-hidden shadow-[0_-4px_16px_rgba(20,38,28,0.06)]">
+              <div className="flex items-center justify-between px-3.5 py-2 bg-[#F7FAF8] border-b border-[#D1E7D8] shrink-0">
+                <span className="text-xs font-semibold text-[#14261C] truncate">
+                  {mobilePanel === "studio"
+                    ? selectedTile
+                      ? `Style: ${selectedTile.style.label}`
+                      : "Crop & Style Studio"
+                    : selectedTile
+                      ? `Inspect: ${selectedTile.style.label}`
+                      : "Farm Summary"}
+                </span>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    aria-label={
+                      mobileSheetExpanded ? "Collapse panel height" : "Expand panel height"
+                    }
+                    title={mobileSheetExpanded ? "Show larger canvas" : "Expand panel"}
+                    onClick={() => setMobileSheetExpanded((v) => !v)}
+                    className="p-1 rounded-lg text-[#4A6355] hover:bg-white cursor-pointer"
+                  >
+                    {mobileSheetExpanded ? (
+                      <ChevronDown className="w-4 h-4" />
+                    ) : (
+                      <ChevronUp className="w-4 h-4" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={
+                      mobilePanel === "studio"
+                        ? "Close style drawer"
+                        : "Close inspector drawer"
+                    }
+                    onClick={() => setMobilePanel("canvas")}
+                    className="p-1 rounded-lg text-[#4A6355] hover:bg-white cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+              <div
+                className={`flex-1 min-h-0 overflow-y-auto ${
+                  mobilePanel === "studio" ? "bg-[#F7FAF8]" : "bg-white"
+                }`}
+              >
+                {mobilePanel === "studio" ? (
+                  <CropStudioSidebar mobileDrawer />
+                ) : (
+                  <TileInspector mobileDrawer />
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Desktop Right Sidebar */}
+          <div className="hidden lg:flex h-full">
+            <TileInspector />
+          </div>
         </div>
+
+        {/* Mobile/Tablet Bottom Navigation Bar */}
+        <nav
+          aria-label="Mobile workspace panels"
+          className="lg:hidden shrink-0 h-14 bg-white border-t border-[#D1E7D8] grid grid-cols-3 z-30"
+        >
+          <button
+            type="button"
+            onClick={() => setMobilePanel("canvas")}
+            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium cursor-pointer transition-colors ${
+              mobilePanel === "canvas"
+                ? "text-[#1F7A4C] bg-[#ECF7F0]/60"
+                : "text-[#4A6355]"
+            }`}
+          >
+            <LayoutGrid className="w-4 h-4" />
+            <span>Canvas</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              setMobilePanel(mobilePanel === "studio" ? "canvas" : "studio")
+            }
+            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium cursor-pointer transition-colors ${
+              mobilePanel === "studio"
+                ? "text-[#1F7A4C] bg-[#ECF7F0]/60"
+                : "text-[#4A6355]"
+            }`}
+          >
+            <Palette className="w-4 h-4" />
+            <span>Style &amp; Icons</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              setMobilePanel(mobilePanel === "inspector" ? "canvas" : "inspector")
+            }
+            className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium cursor-pointer transition-colors ${
+              mobilePanel === "inspector"
+                ? "text-[#1F7A4C] bg-[#ECF7F0]/60"
+                : "text-[#4A6355]"
+            }`}
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+            <span>{selectedTile ? "Inspector" : "Summary"}</span>
+            {selectedTile && (
+              <span
+                aria-hidden="true"
+                className="absolute top-2 right-[26%] w-1.5 h-1.5 rounded-full bg-[#1F7A4C]"
+              />
+            )}
+          </button>
+        </nav>
+
         <ExportModal stageRef={stageRef} />
         <DefaultTileModal />
         <FeatureTour />

@@ -22,8 +22,8 @@ export function DefaultTileModal() {
   const u = def.displayUnit;
 
   return (
-    <div className="print:hidden fixed inset-0 z-50 flex items-center justify-center bg-[#14261C]/35 backdrop-blur-xs p-4">
-      <div className="w-full max-w-[420px] bg-white border border-[#D1E7D8] rounded-2xl shadow-xl overflow-hidden">
+    <div className="print:hidden fixed inset-0 z-50 flex items-center justify-center bg-[#14261C]/35 backdrop-blur-xs p-3 sm:p-4">
+      <div className="w-full max-w-[420px] max-h-[92dvh] overflow-y-auto bg-white border border-[#D1E7D8] rounded-2xl shadow-xl">
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#D1E7D8]">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-[#ECF7F0] border border-[#D1E7D8] flex items-center justify-center text-[#1F7A4C]">
