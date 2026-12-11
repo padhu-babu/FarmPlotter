@@ -322,7 +322,9 @@ export interface FarmStoreState {
   fitRequest: number;
   exportModalOpen: boolean;
   defaultTileModalOpen: boolean;
+  calculatorsModalOpen: boolean;
   tourOpen: boolean;
+  fieldMode: boolean;
 
   initLoad: () => Promise<void>;
   loadFarmsList: () => Promise<void>;
@@ -342,7 +344,9 @@ export interface FarmStoreState {
   selectTile: (id: string | null) => void;
   setExportModalOpen: (open: boolean) => void;
   setDefaultTileModalOpen: (open: boolean) => void;
+  setCalculatorsModalOpen: (open: boolean) => void;
   setTourOpen: (open: boolean) => void;
+  setFieldMode: (enabled: boolean) => void;
   requestFit: () => void;
   requestZoomDelta: (delta: number) => void;
 
@@ -456,7 +460,9 @@ export const useFarmStore = create<FarmStoreState>()(
       fitRequest: 0,
       exportModalOpen: false,
       defaultTileModalOpen: false,
+      calculatorsModalOpen: false,
       tourOpen: false,
+      fieldMode: false,
 
       loadFarmsList: async () => {
         set({ farmsLoading: true });
@@ -621,7 +627,9 @@ export const useFarmStore = create<FarmStoreState>()(
           activeView: "home",
           exportModalOpen: false,
           defaultTileModalOpen: false,
+          calculatorsModalOpen: false,
           tourOpen: false,
+          fieldMode: false,
         });
         await get().loadFarmsList();
       },
@@ -651,7 +659,10 @@ export const useFarmStore = create<FarmStoreState>()(
       setExportModalOpen: (exportModalOpen) => set({ exportModalOpen }),
       setDefaultTileModalOpen: (defaultTileModalOpen) =>
         set({ defaultTileModalOpen }),
+      setCalculatorsModalOpen: (calculatorsModalOpen) =>
+        set({ calculatorsModalOpen }),
       setTourOpen: (tourOpen) => set({ tourOpen }),
+      setFieldMode: (fieldMode) => set({ fieldMode }),
       requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
       requestZoomDelta: (delta) =>
         set((s) => ({ zoomRequest: s.zoomRequest + delta })),

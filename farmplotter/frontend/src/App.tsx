@@ -14,6 +14,7 @@ import { TileInspector } from "./components/panels/TileInspector";
 import { FarmStage } from "./components/canvas/FarmStage";
 import { ExportModal } from "./components/modals/ExportModal";
 import { DefaultTileModal } from "./components/modals/DefaultTileModal";
+import { BedCalculatorsModal } from "./components/modals/BedCalculatorsModal";
 import { FarmlandsHome } from "./components/home/FarmlandsHome";
 import { FeatureTour } from "./components/tour/FeatureTour";
 import { useFarmStore } from "./store/useFarmStore";
@@ -34,6 +35,8 @@ export function App() {
   const selectedTileId = useFarmStore((s) => s.selectedTileId);
   const exportModalOpen = useFarmStore((s) => s.exportModalOpen);
   const defaultTileModalOpen = useFarmStore((s) => s.defaultTileModalOpen);
+  const calculatorsModalOpen = useFarmStore((s) => s.calculatorsModalOpen);
+  const fieldMode = useFarmStore((s) => s.fieldMode);
   const tourOpen = useFarmStore((s) => s.tourOpen);
   const updateTile = useFarmStore((s) => s.updateTile);
   const deleteTile = useFarmStore((s) => s.deleteTile);
@@ -56,6 +59,7 @@ export function App() {
         activeView !== "editor" ||
         exportModalOpen ||
         defaultTileModalOpen ||
+        calculatorsModalOpen ||
         tourOpen
       ) {
         return;
@@ -85,7 +89,7 @@ export function App() {
         return;
       }
 
-      if (!selectedTileId) return;
+      if (!selectedTileId || fieldMode) return;
       const tile = farm.tiles.find((t) => t.id === selectedTileId);
       if (!tile) return;
 
@@ -117,6 +121,8 @@ export function App() {
     activeView,
     exportModalOpen,
     defaultTileModalOpen,
+    calculatorsModalOpen,
+    fieldMode,
     tourOpen,
     farm.tiles,
     selectedTileId,
@@ -295,6 +301,7 @@ export function App() {
 
         <ExportModal stageRef={stageRef} />
         <DefaultTileModal />
+        <BedCalculatorsModal />
         <FeatureTour />
       </div>
 

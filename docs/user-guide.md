@@ -93,11 +93,21 @@ Click **Export / Print** in the top-right bar to preview and export your layout:
   - **Vector SVG (`.svg`):** Scalable single-sheet vector diagram with reusable `<symbol>` crop icons.
   - **High-Res Image (`.png`):** High-DPI PNG snapshot of the interactive canvas.
   - **Browser Print View (`Ctrl+P`):** Prints the vector sheet cleanly via `@media print`.
-- **Options:** Switch **A4 / Letter**, **Landscape / Portrait**, and toggle **Cell Dots & Subdivisions**, **Dimension Callouts**, **Include Planned Beds**, and **Crop Legend & Schedule Table**.
+- **Options:** Switch **A4 / Letter**, **Landscape / Portrait**, and toggle **Cell Dots & Subdivisions**, **Dimension Callouts**, **Include Planned Beds**, **Crop Legend & Schedule Table**, and **Hide Bed Labels & Varieties**.
 
 ---
 
-## 9. Keyboard Shortcuts (Workspace Editor)
+## 9. Agronomic Tools & Field Mode (Phase 2A)
+
+- **Hexagonal & Auto-Best Spacing:** Available under **Center Gap** mode in the Tile Inspector (`Square`, `Hex-H`, `Hex-V`, `Auto Best`), rendering honeycomb hexagon cells and yield gains.
+- **Soil, Mulch & Drip Calculators:** Click **Calculators** in the top bar (or inside the inspector) for volume, bag count, blend split, tubing length, GPM flow, runtime, and zone sizing.
+- **Field Mode:** Toggle **Field Mode** in the top bar to lock canvas edits and open a glove-friendly quick-action sheet (`Mark Active`, `Planted Today`, `Soil & Drip Calc`, `Unlock`).
+
+See the dedicated [Agronomic Spacing, Soil & Drip Calculators, and Field Mode Guide](agronomy-and-field-guide.md) for a plain-English walkthrough of every input and formula.
+
+---
+
+## 10. Keyboard Shortcuts (Workspace Editor)
 
 | Shortcut | Action |
 | :--- | :--- |

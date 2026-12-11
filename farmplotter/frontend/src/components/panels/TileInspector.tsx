@@ -3,12 +3,15 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  Calculator,
   Check,
   Copy,
   Link2,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { getEffectiveDefaultTile, useFarmStore } from "../../store/useFarmStore";
+import { InfoTip } from "../common/InfoTip";
 import { NumericInput } from "../common/NumericInput";
 import {
   computeSubdivision,
@@ -18,9 +21,53 @@ import {
   toMeters,
 } from "../../utils/geometry";
 import { buildCropSummary } from "../../utils/svgExporter";
-import type { EdgeAlignment, LengthUnit } from "../../types/farm";
+import type { EdgeAlignment, LengthUnit, SpacingPattern } from "../../types/farm";
 
 const UNITS: LengthUnit[] = ["ft", "m", "in", "cm"];
+const PATTERNS: { id: SpacingPattern; label: string; title: string }[] = [
+  { id: "square", label: "Square", title: "Orthogonal grid (Gap X × Gap Y)" },
+  { id: "hex_horizontal", label: "Hex-H", title: "60° staggered rows along length" },
+  { id: "hex_vertical", label: "Hex-V", title: "60° staggered columns along width" },
+  { id: "hex_auto_best", label: "Auto", title: "Auto-pick highest plant yield" },
+];
+
+function PatternGlyph({ pattern }: { pattern: SpacingPattern }) {
+  if (pattern === "hex_auto_best") {
+    return <Sparkles className="w-3.5 h-3.5 shrink-0" />;
+  }
+  if (pattern === "square") {
+    return (
+      <svg viewBox="0 0 16 16" className="w-3.5 h-3.5 shrink-0" aria-hidden="true">
+        <circle cx="4.5" cy="4.5" r="1.7" fill="currentColor" />
+        <circle cx="11.5" cy="4.5" r="1.7" fill="currentColor" />
+        <circle cx="4.5" cy="11.5" r="1.7" fill="currentColor" />
+        <circle cx="11.5" cy="11.5" r="1.7" fill="currentColor" />
+      </svg>
+    );
+  }
+  if (pattern === "hex_horizontal") {
+    return (
+      <svg viewBox="0 0 16 16" className="w-3.5 h-3.5 shrink-0" aria-hidden="true">
+        <circle cx="3.5" cy="4" r="1.5" fill="currentColor" />
+        <circle cx="8.5" cy="4" r="1.5" fill="currentColor" />
+        <circle cx="6" cy="8.2" r="1.5" fill="currentColor" />
+        <circle cx="11" cy="8.2" r="1.5" fill="currentColor" />
+        <circle cx="3.5" cy="12.4" r="1.5" fill="currentColor" />
+        <circle cx="8.5" cy="12.4" r="1.5" fill="currentColor" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 16 16" className="w-3.5 h-3.5 shrink-0" aria-hidden="true">
+      <circle cx="4" cy="3.5" r="1.5" fill="currentColor" />
+      <circle cx="4" cy="8.5" r="1.5" fill="currentColor" />
+      <circle cx="8.2" cy="6" r="1.5" fill="currentColor" />
+      <circle cx="8.2" cy="11" r="1.5" fill="currentColor" />
+      <circle cx="12.4" cy="3.5" r="1.5" fill="currentColor" />
+      <circle cx="12.4" cy="8.5" r="1.5" fill="currentColor" />
+    </svg>
+  );
+}
 const ALIGNMENTS: { id: EdgeAlignment; label: string }[] = [
   { id: "start", label: "Start" },
   { id: "center", label: "Center" },
@@ -41,6 +88,7 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
   const setWalkwayGap = useFarmStore((s) => s.setWalkwayGap);
   const duplicateTile = useFarmStore((s) => s.duplicateTile);
   const deleteTile = useFarmStore((s) => s.deleteTile);
+  const setCalculatorsModalOpen = useFarmStore((s) => s.setCalculatorsModalOpen);
 
   const tile = farm.tiles.find((t) => t.id === selectedTileId) ?? null;
 
@@ -131,6 +179,15 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
             ))
           )}
         </div>
+
+        <button
+          type="button"
+          onClick={() => setCalculatorsModalOpen(true)}
+          className="w-full inline-flex items-center justify-center gap-1.5 py-2 text-xs font-semibold text-[#1F7A4C] bg-[#ECF7F0] hover:bg-[#DDF2E5] border border-[#B8DEC6] rounded-lg cursor-pointer"
+        >
+          <Calculator className="w-3.5 h-3.5" />
+          Soil & Drip Calculators
+        </button>
 
         {farm.tiles.length > 0 && (
           <div className="pt-2 border-t border-[#D1E7D8]">
@@ -424,159 +481,349 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
             </div>
           </div>
         ) : (
-          <div className="flex flex-col gap-2">
-            <div className="grid grid-cols-3 gap-1.5 items-end">
-              <div>
-                <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
-                  Gap X ({gapUnit})
-                </label>
-                <NumericInput
-                  step="0.25"
-                  min={0.05}
-                  value={fromMeters(tile.subdivision.centerGap.gapX_m, gapUnit)}
-                  onChange={(val) => setGap("gapX_m", val)}
-                  className="w-full px-2 py-1.5 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
-                  Gap Y ({gapUnit})
-                </label>
-                <NumericInput
-                  step="0.25"
-                  min={0.05}
-                  value={fromMeters(tile.subdivision.centerGap.gapY_m, gapUnit)}
-                  onChange={(val) => setGap("gapY_m", val)}
-                  className="w-full px-2 py-1.5 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
-                  Unit
-                </label>
-                <select
-                  value={gapUnit}
-                  onChange={(e) =>
-                    updateTile(tile.id, {
-                      subdivision: {
-                        ...tile.subdivision,
-                        centerGap: {
-                          ...tile.subdivision.centerGap,
-                          displayUnit: e.target.value as LengthUnit,
-                        },
-                      },
-                    })
-                  }
-                  className="w-full px-1.5 py-1.5 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
-                >
-                  {UNITS.map((unit) => (
-                    <option key={unit} value={unit}>
-                      {unit}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() =>
-                setGap(
-                  "both",
-                  fromMeters(tile.subdivision.centerGap.gapX_m, gapUnit)
-                )
-              }
-              className="inline-flex items-center gap-1 text-[11px] text-[#1F7A4C] hover:underline self-start cursor-pointer"
-            >
-              <Link2 className="w-3 h-3" />
-              Match Y gap to X
-            </button>
-
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
-                  Edge Margin
-                </label>
-                <select
-                  value={tile.subdivision.centerGap.edgeMarginMode}
-                  onChange={(e) =>
-                    updateTile(tile.id, {
-                      subdivision: {
-                        ...tile.subdivision,
-                        centerGap: {
-                          ...tile.subdivision.centerGap,
-                          edgeMarginMode: e.target.value as "half_gap" | "custom",
-                        },
-                      },
-                    })
-                  }
-                  className="w-full px-2 py-1 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
-                >
-                  <option value="half_gap">Half-Gap</option>
-                  <option value="custom">Custom</option>
-                </select>
-              </div>
-              {tile.subdivision.centerGap.edgeMarginMode === "custom" && (
+          (() => {
+            const pattern: SpacingPattern =
+              tile.subdivision.centerGap.pattern ?? "square";
+            const isHexPattern = pattern !== "square";
+            return (
+              <div className="flex flex-col gap-2">
                 <div>
-                  <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
-                    Margin ({gapUnit})
-                  </label>
-                  <NumericInput
-                    step="0.1"
-                    min={0}
-                    value={fromMeters(
-                      tile.subdivision.centerGap.customMargin_m,
-                      gapUnit
-                    )}
-                    onChange={(val) => {
+                  <div className="flex items-center gap-1 mb-1">
+                    <label className="text-[10px] font-medium text-[#4A6355]">
+                      Spacing Pattern
+                    </label>
+                    <InfoTip
+                      label="Spacing Pattern"
+                      tip="Square uses straight rows/cols. Hex-H and Hex-V stagger plants at 60° to pack up to ~15% more while keeping full spacing S. Auto chooses the highest yield."
+                    />
+                  </div>
+                  <div className="grid grid-cols-4 gap-1">
+                    {PATTERNS.map((p) => {
+                      const active = pattern === p.id;
+                      const countBadge = sub.spacingComparison
+                        ? p.id === "square"
+                          ? sub.spacingComparison.squareCount
+                          : p.id === "hex_horizontal"
+                            ? sub.spacingComparison.hexHorizontalCount
+                            : p.id === "hex_vertical"
+                              ? sub.spacingComparison.hexVerticalCount
+                              : Math.max(
+                                  sub.spacingComparison.squareCount,
+                                  sub.spacingComparison.hexHorizontalCount,
+                                  sub.spacingComparison.hexVerticalCount
+                                )
+                        : p.id === "square"
+                          ? sub.cellCount
+                          : null;
+
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          title={p.title}
+                          onClick={() => {
+                            const nextCenterGap = {
+                              ...tile.subdivision.centerGap,
+                              pattern: p.id,
+                              ...(p.id !== "square"
+                                ? { gapY_m: tile.subdivision.centerGap.gapX_m }
+                                : {}),
+                            };
+                            updateTile(tile.id, {
+                              subdivision: {
+                                ...tile.subdivision,
+                                centerGap: nextCenterGap,
+                              },
+                            });
+                          }}
+                          className={`py-1.5 px-1 rounded-lg border flex flex-col items-center gap-0.5 text-[10px] font-semibold cursor-pointer transition-colors ${
+                            active
+                              ? "bg-[#ECF7F0] border-[#1F7A4C] text-[#1F7A4C]"
+                              : "bg-white border-[#D1E7D8] text-[#4A6355] hover:border-[#2E9E63] hover:text-[#14261C]"
+                          }`}
+                        >
+                          <PatternGlyph pattern={p.id} />
+                          <span className="leading-tight">{p.label}</span>
+                          {countBadge !== null && (
+                            <span
+                              className={`text-[9px] font-bold px-1.5 py-0.2 rounded-full ${
+                                active
+                                  ? "bg-[#1F7A4C] text-white"
+                                  : "bg-[#F7FAF8] text-[#4A6355]"
+                              }`}
+                            >
+                              {countBadge}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {isHexPattern ? (
+                  <div className="grid grid-cols-3 gap-1.5 items-end">
+                    <div className="col-span-2">
+                      <div className="flex items-center gap-1 mb-0.5">
+                        <label className="text-[10px] font-medium text-[#4A6355]">
+                          Plant Spacing ({gapUnit})
+                        </label>
+                        <InfoTip
+                          label="Plant Spacing"
+                          tip="Minimum center-to-center distance between any two neighboring plants in every direction."
+                        />
+                      </div>
+                      <NumericInput
+                        step="0.25"
+                        min={0.05}
+                        value={fromMeters(tile.subdivision.centerGap.gapX_m, gapUnit)}
+                        onChange={(val) => setGap("both", val)}
+                        className="w-full px-2 py-1.5 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
+                        Unit
+                      </label>
+                      <select
+                        value={gapUnit}
+                        onChange={(e) =>
+                          updateTile(tile.id, {
+                            subdivision: {
+                              ...tile.subdivision,
+                              centerGap: {
+                                ...tile.subdivision.centerGap,
+                                displayUnit: e.target.value as LengthUnit,
+                              },
+                            },
+                          })
+                        }
+                        className="w-full px-1.5 py-1.5 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
+                      >
+                        {UNITS.map((unit) => (
+                          <option key={unit} value={unit}>
+                            {unit}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-3 gap-1.5 items-end">
+                      <div>
+                        <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
+                          Gap X ({gapUnit})
+                        </label>
+                        <NumericInput
+                          step="0.25"
+                          min={0.05}
+                          value={fromMeters(tile.subdivision.centerGap.gapX_m, gapUnit)}
+                          onChange={(val) => setGap("gapX_m", val)}
+                          className="w-full px-2 py-1.5 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
+                          Gap Y ({gapUnit})
+                        </label>
+                        <NumericInput
+                          step="0.25"
+                          min={0.05}
+                          value={fromMeters(tile.subdivision.centerGap.gapY_m, gapUnit)}
+                          onChange={(val) => setGap("gapY_m", val)}
+                          className="w-full px-2 py-1.5 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
+                          Unit
+                        </label>
+                        <select
+                          value={gapUnit}
+                          onChange={(e) =>
+                            updateTile(tile.id, {
+                              subdivision: {
+                                ...tile.subdivision,
+                                centerGap: {
+                                  ...tile.subdivision.centerGap,
+                                  displayUnit: e.target.value as LengthUnit,
+                                },
+                              },
+                            })
+                          }
+                          className="w-full px-1.5 py-1.5 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
+                        >
+                          {UNITS.map((unit) => (
+                            <option key={unit} value={unit}>
+                              {unit}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setGap(
+                          "both",
+                          fromMeters(tile.subdivision.centerGap.gapX_m, gapUnit)
+                        )
+                      }
+                      className="inline-flex items-center gap-1 text-[11px] text-[#1F7A4C] hover:underline self-start cursor-pointer"
+                    >
+                      <Link2 className="w-3 h-3" />
+                      Match Y gap to X
+                    </button>
+                  </>
+                )}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <div className="flex items-center gap-1 mb-0.5">
+                      <label className="text-[10px] font-medium text-[#4A6355]">
+                        Edge Margin
+                      </label>
+                      <InfoTip
+                        label="Edge Margin"
+                        tip="Half-Gap keeps centers half a plant-spacing from bed walls. Choose Custom to set an exact inner border margin."
+                      />
+                    </div>
+                    <select
+                      value={tile.subdivision.centerGap.edgeMarginMode}
+                      onChange={(e) =>
+                        updateTile(tile.id, {
+                          subdivision: {
+                            ...tile.subdivision,
+                            centerGap: {
+                              ...tile.subdivision.centerGap,
+                              edgeMarginMode: e.target.value as "half_gap" | "custom",
+                            },
+                          },
+                        })
+                      }
+                      className="w-full px-2 py-1 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
+                    >
+                      <option value="half_gap">Half-Gap</option>
+                      <option value="custom">Custom</option>
+                    </select>
+                  </div>
+                  {tile.subdivision.centerGap.edgeMarginMode === "custom" && (
+                    <div>
+                      <label className="block text-[10px] font-medium text-[#4A6355] mb-0.5">
+                        Margin ({gapUnit})
+                      </label>
+                      <NumericInput
+                        step="0.1"
+                        min={0}
+                        value={fromMeters(
+                          tile.subdivision.centerGap.customMargin_m,
+                          gapUnit
+                        )}
+                        onChange={(val) => {
+                          updateTile(tile.id, {
+                            subdivision: {
+                              ...tile.subdivision,
+                              centerGap: {
+                                ...tile.subdivision.centerGap,
+                                customMargin_m: toMeters(val, gapUnit),
+                              },
+                            },
+                          });
+                        }}
+                        className="w-full px-2 py-1 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <label className="flex items-center justify-between text-xs text-[#14261C] cursor-pointer">
+                  <span>Center Remainder</span>
+                  <input
+                    type="checkbox"
+                    checked={tile.subdivision.centerGap.centerRemainder}
+                    onChange={(e) =>
                       updateTile(tile.id, {
                         subdivision: {
                           ...tile.subdivision,
                           centerGap: {
                             ...tile.subdivision.centerGap,
-                            customMargin_m: toMeters(val, gapUnit),
+                            centerRemainder: e.target.checked,
                           },
                         },
-                      });
-                    }}
-                    className="w-full px-2 py-1 text-xs bg-white border border-[#D1E7D8] rounded-lg text-[#14261C]"
+                      })
+                    }
+                    className="accent-[#1F7A4C] w-4 h-4"
                   />
-                </div>
-              )}
-            </div>
-
-            <label className="flex items-center justify-between text-xs text-[#14261C] cursor-pointer">
-              <span>Center Remainder</span>
-              <input
-                type="checkbox"
-                checked={tile.subdivision.centerGap.centerRemainder}
-                onChange={(e) =>
-                  updateTile(tile.id, {
-                    subdivision: {
-                      ...tile.subdivision,
-                      centerGap: {
-                        ...tile.subdivision.centerGap,
-                        centerRemainder: e.target.checked,
-                      },
-                    },
-                  })
-                }
-                className="accent-[#1F7A4C] w-4 h-4"
-              />
-            </label>
-          </div>
+                </label>
+              </div>
+            );
+          })()
         )}
 
-        <div className="bg-[#ECF7F0] border border-[#D1E7D8] rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#14261C]">
-          {sub.rows} × {sub.cols} = <strong>{sub.cellCount} plants</strong>
-          {tile.subdivision.mode === "center_gap" && (
-            <span className="text-[#4A6355]">
-              {" "}
-              • Rem {formatDimension(sub.remainderX_m, u, 1)} ×{" "}
-              {formatDimension(sub.remainderY_m, u, 1)}
-            </span>
-          )}
-        </div>
+        {(() => {
+          const isHexLayout = sub.cells.some((c) => c.isHex);
+          const comp = sub.spacingComparison;
+          const deltaVsSq = comp ? sub.cellCount - comp.squareCount : 0;
+          const hasRemX = fromMeters(sub.remainderX_m, u) >= 0.05;
+          const hasRemY = fromMeters(sub.remainderY_m, u) >= 0.05;
+          const spareLabel =
+            hasRemX && hasRemY
+              ? `${formatDimension(sub.remainderX_m, u, 1)} × ${formatDimension(sub.remainderY_m, u, 1)} spare`
+              : hasRemX
+                ? `${formatDimension(sub.remainderX_m, u, 1)} spare width`
+                : hasRemY
+                  ? `${formatDimension(sub.remainderY_m, u, 1)} spare height`
+                  : "Exact fit";
+
+          return (
+            <div className="bg-[#ECF7F0] border border-[#D1E7D8] rounded-xl px-3 py-2 flex flex-col gap-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-bold text-[#14261C]">
+                  {sub.cellCount} plants
+                </span>
+                {comp && comp.gainPct !== 0 && (
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      comp.gainPct > 0
+                        ? "bg-[#1F7A4C] text-white"
+                        : "bg-[#FEF3C7] text-[#B45309]"
+                    }`}
+                  >
+                    {comp.gainPct > 0 ? "+" : ""}
+                    {comp.gainPct.toFixed(1)}% vs Sq
+                    {deltaVsSq !== 0
+                      ? ` (${deltaVsSq > 0 ? "+" : ""}${deltaVsSq})`
+                      : ""}
+                  </span>
+                )}
+              </div>
+              <div className="text-[11px] text-[#4A6355]">
+                {isHexLayout ? (
+                  <>
+                    Staggered hex ({sub.rows} rows · {sub.cols} cols)
+                    {tile.subdivision.mode === "center_gap" && ` • ${spareLabel}`}
+                  </>
+                ) : (
+                  <>
+                    {sub.rows} rows × {sub.cols} cols
+                    {tile.subdivision.mode === "center_gap" && ` • ${spareLabel}`}
+                  </>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
+        <button
+          type="button"
+          onClick={() => setCalculatorsModalOpen(true)}
+          className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold text-[#1F7A4C] bg-[#ECF7F0] hover:bg-[#DDF2E5] border border-[#B8DEC6] rounded-lg cursor-pointer"
+        >
+          <Calculator className="w-3.5 h-3.5" />
+          Soil & Drip Calc (This Bed)
+        </button>
       </section>
 
       {/* 4. Four-Edge Add Bar */}

@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type Konva from "konva";
-import { Circle, Group, Image as KonvaImage, Rect, Text } from "react-konva";
-import { computeSubdivision, formatDimension } from "../../utils/geometry";
+import { Circle, Group, Image as KonvaImage, Line, Rect, Text } from "react-konva";
+import {
+  computeSubdivision,
+  formatDimension,
+  getHexVertices,
+} from "../../utils/geometry";
 import { loadCropIconImage } from "../../utils/cropIcons";
 import type { Tile } from "../../types/farm";
 
@@ -17,6 +21,7 @@ interface TileShapeProps {
   tile: Tile;
   isSelected: boolean;
   isOverlapping: boolean;
+  locked?: boolean;
   snapStep_m: number;
   onSelect: () => void;
   onUpdateGeometry: (id: string, patch: GeometryPatch) => void;
@@ -27,6 +32,7 @@ export function TileShape({
   tile,
   isSelected,
   isOverlapping,
+  locked = false,
   snapStep_m,
   onSelect,
   onUpdateGeometry,
@@ -72,7 +78,7 @@ export function TileShape({
       y={yPx}
       width={widthPx}
       height={heightPx}
-      draggable
+      draggable={!locked}
       onClick={(e) => {
         e.cancelBubble = true;
         onSelect();
@@ -131,17 +137,39 @@ export function TileShape({
 
             return (
               <Group key={`${cell.row}-${cell.col}`}>
-                <Rect
-                  x={rx}
-                  y={ry}
-                  width={rw}
-                  height={rh}
-                  stroke="#1F7A4C"
-                  strokeWidth={0.8}
-                  opacity={0.28}
-                  dash={[3, 3]}
-                  listening={false}
-                />
+                {cell.isHex ? (
+                  <Line
+                    points={getHexVertices(
+                      cx,
+                      cy,
+                      Math.max(
+                        4,
+                        cell.hexRadius_m
+                          ? cell.hexRadius_m * PIXELS_PER_METER
+                          : Math.min(rw, rh) * 0.48
+                      ),
+                      cell.hexOrientation ?? "pointy"
+                    ).flatMap((p) => [p.x, p.y])}
+                    closed
+                    stroke="#1F7A4C"
+                    strokeWidth={0.8}
+                    opacity={0.34}
+                    dash={[3, 3]}
+                    listening={false}
+                  />
+                ) : (
+                  <Rect
+                    x={rx}
+                    y={ry}
+                    width={rw}
+                    height={rh}
+                    stroke="#1F7A4C"
+                    strokeWidth={0.8}
+                    opacity={0.28}
+                    dash={[3, 3]}
+                    listening={false}
+                  />
+                )}
                 {tile.style.showCellIcons && iconImage && rw >= 18 && rh >= 18 ? (
                   <KonvaImage
                     image={iconImage}

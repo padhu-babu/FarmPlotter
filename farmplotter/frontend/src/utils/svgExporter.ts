@@ -6,6 +6,7 @@ import {
   type CropLegendRow,
 } from "./blueprintLayout";
 import { getCropIconSymbolContent } from "./cropIcons";
+import { getHexVertices } from "./geometry";
 import type { FarmDocument } from "../types/farm";
 
 export type SvgExportOptions = BlueprintExportOptions;
@@ -64,17 +65,26 @@ export function farmLayoutToSVG(
       const cellIconOpacity = tile.isPlanned ? ' opacity="0.65"' : "";
       const cellsSvg = tile.cells
         .map((c) => {
-          const rectSvg = `<rect x="${c.rx.toFixed(2)}" y="${c.ry.toFixed(2)}" width="${c.rw.toFixed(2)}" height="${c.rh.toFixed(2)}" fill="none" stroke="#1F7A4C" stroke-opacity="0.28" stroke-width="0.2"/>`;
+          const outlineSvg = c.isHex
+            ? `<polygon points="${getHexVertices(
+                c.cx,
+                c.cy,
+                Math.max(0.4, c.hexRadius ?? Math.min(c.rw, c.rh) * 0.48),
+                c.hexOrientation ?? "pointy"
+              )
+                .map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`)
+                .join(" ")}" fill="none" stroke="#1F7A4C" stroke-opacity="0.34" stroke-width="0.2" stroke-dasharray="0.8,0.8"/>`
+            : `<rect x="${c.rx.toFixed(2)}" y="${c.ry.toFixed(2)}" width="${c.rw.toFixed(2)}" height="${c.rh.toFixed(2)}" fill="none" stroke="#1F7A4C" stroke-opacity="0.28" stroke-width="0.2"/>`;
           if (c.cellIconSize !== null) {
             const ix = c.cx - c.cellIconSize / 2;
             const iy = c.cy - c.cellIconSize / 2;
             return (
-              rectSvg +
+              outlineSvg +
               `<use href="#${iconSymId}" x="${ix.toFixed(2)}" y="${iy.toFixed(2)}" width="${c.cellIconSize.toFixed(2)}" height="${c.cellIconSize.toFixed(2)}"${cellIconOpacity}/>`
             );
           }
           return (
-            rectSvg +
+            outlineSvg +
             `<circle cx="${c.cx.toFixed(2)}" cy="${c.cy.toFixed(2)}" r="${c.dotR.toFixed(2)}" fill="#1F7A4C" fill-opacity="0.85"/>`
           );
         })
