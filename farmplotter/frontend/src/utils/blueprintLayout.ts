@@ -1,4 +1,5 @@
 import {
+  cellOverrideKey,
   computeSubdivision,
   formatArea,
   formatDimension,
@@ -39,6 +40,10 @@ export interface BlueprintCellLayout {
   isHex?: boolean;
   hexOrientation?: HexOrientation;
   hexRadius: number | null;
+  isVoid?: boolean;
+  fillColor?: string;
+  borderColor?: string;
+  iconId?: string;
 }
 
 export interface BlueprintTileLayout {
@@ -107,33 +112,76 @@ export function getTileRenderColors(tile: Tile): {
 }
 
 export function buildCropSummary(tiles: Tile[]): CropLegendRow[] {
-  const map = new Map<string, CropLegendRow>();
-  for (const t of tiles) {
-    const sub = computeSubdivision(t);
-    const label = t.style.label.trim() || "Untitled Plot";
-    const key = `${label}::${t.status}`;
-    const existing = map.get(key);
-    const areaSqM = t.width_m * t.height_m;
-    const { fillColor, borderColor } = getTileRenderColors(t);
+  const map = new Map<string, CropLegendRow & { bedIds: Set<string> }>();
 
-    if (existing) {
-      existing.bedCount += 1;
-      existing.areaSqM += areaSqM;
-      existing.plantCount += sub.cellCount;
-    } else {
-      map.set(key, {
+  const credit = (
+    tileId: string,
+    label: string,
+    status: TileStatus,
+    fillColor: string,
+    borderColor: string,
+    areaSqM: number,
+    plantCount: number
+  ) => {
+    const key = `${label}::${status}`;
+    let entry = map.get(key);
+    if (!entry) {
+      entry = {
         key,
         label,
-        status: t.status,
+        status,
         fillColor,
         borderColor,
-        bedCount: 1,
-        areaSqM,
-        plantCount: sub.cellCount,
-      });
+        bedCount: 0,
+        areaSqM: 0,
+        plantCount: 0,
+        bedIds: new Set<string>(),
+      };
+      map.set(key, entry);
+    }
+    entry.bedIds.add(tileId);
+    entry.bedCount = entry.bedIds.size;
+    entry.areaSqM += areaSqM;
+    entry.plantCount += plantCount;
+  };
+
+  for (const t of tiles) {
+    const sub = computeSubdivision(t);
+    const baseLabel = t.style.label.trim() || "Untitled Plot";
+    const { fillColor: baseFill, borderColor: baseBorder } = getTileRenderColors(t);
+    const overrides = t.cellOverrides;
+
+    if (!overrides || Object.keys(overrides).length === 0 || sub.cells.length === 0) {
+      credit(
+        t.id,
+        baseLabel,
+        t.status,
+        baseFill,
+        baseBorder,
+        t.width_m * t.height_m,
+        sub.cellCount
+      );
+      continue;
+    }
+
+    const cellAreaSqM = (t.width_m * t.height_m) / sub.cells.length;
+    for (const cell of sub.cells) {
+      const ov = overrides[cellOverrideKey(cell.row, cell.col)];
+      if (ov?.kind === "void") continue;
+      if (ov?.kind === "crop") {
+        const label = ov.label?.trim() || baseLabel;
+        const fill = ov.fillColor ? safeHex(ov.fillColor, baseFill) : baseFill;
+        const border = ov.borderColor ? safeHex(ov.borderColor, baseBorder) : baseBorder;
+        credit(t.id, label, t.status, fill, border, cellAreaSqM, 1);
+      } else {
+        credit(t.id, baseLabel, t.status, baseFill, baseBorder, cellAreaSqM, 1);
+      }
     }
   }
-  return Array.from(map.values()).sort((a, b) => b.plantCount - a.plantCount);
+
+  return Array.from(map.values())
+    .map(({ bedIds: _ignored, ...row }) => row)
+    .sort((a, b) => b.plantCount - a.plantCount);
 }
 
 export function computeBlueprintLayout(
@@ -260,6 +308,8 @@ export function computeBlueprintLayout(
               : null;
           const hexRadius =
             c.isHex && c.hexRadius_m ? c.hexRadius_m * mmPerM : null;
+          const ov = tile.cellOverrides?.[cellOverrideKey(c.row, c.col)];
+          const isVoid = ov?.kind === "void";
           return {
             rx,
             ry,
@@ -268,10 +318,14 @@ export function computeBlueprintLayout(
             cx,
             cy,
             dotR,
-            cellIconSize,
+            cellIconSize: isVoid ? null : cellIconSize,
             isHex: c.isHex,
             hexOrientation: c.hexOrientation,
             hexRadius,
+            isVoid,
+            fillColor: !isVoid && ov?.fillColor ? safeHex(ov.fillColor, fillColor) : undefined,
+            borderColor: !isVoid && ov?.borderColor ? safeHex(ov.borderColor, borderColor) : undefined,
+            iconId: !isVoid && ov?.iconId ? ov.iconId : undefined,
           };
         })
       : [];

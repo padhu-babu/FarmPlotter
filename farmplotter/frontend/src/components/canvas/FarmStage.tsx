@@ -55,6 +55,7 @@ export function FarmStage({ stageRef, mobileSheetOpen = false }: FarmStageProps)
   const setSnapEnabled = useFarmStore((s) => s.setSnapEnabled);
   const setFieldMode = useFarmStore((s) => s.setFieldMode);
   const setCalculatorsModalOpen = useFarmStore((s) => s.setCalculatorsModalOpen);
+  const setBedPainterModalOpen = useFarmStore((s) => s.setBedPainterModalOpen);
 
   const visibleTiles = useMemo(() => {
     if (viewFilter === "all") return farm.tiles;
@@ -370,6 +371,9 @@ export function FarmStage({ stageRef, mobileSheetOpen = false }: FarmStageProps)
               snapStep_m={snapStep_m}
               locked={fieldMode}
               onSelect={() => selectTile(tile.id)}
+              onDoubleClick={() => {
+                if (!fieldMode) setBedPainterModalOpen(true);
+              }}
               onUpdateGeometry={updateTile}
               registerNode={registerNode}
             />

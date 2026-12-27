@@ -1,8 +1,10 @@
 import { create } from "zustand";
 import { temporal } from "zundo";
 import { farmClient } from "../api/farmClient";
+import { tintHexWithWhite } from "../utils/colorPresets";
 import { snapTileToEdge, toMeters } from "../utils/geometry";
 import type {
+  CellOverride,
   CropPreset,
   DefaultTileSettings,
   EdgeAlignment,
@@ -339,19 +341,6 @@ function syncUrlFarmParam(farmId: string | null): void {
   }
 }
 
-function tintHexWithWhite(hex: string, whiteRatio = 0.86): string {
-  const clean = hex.replace("#", "");
-  if (clean.length !== 6) return "#ECF7F0";
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  const mix = (c: number) =>
-    Math.round(c * (1 - whiteRatio) + 255 * whiteRatio)
-      .toString(16)
-      .padStart(2, "0");
-  return `#${mix(r)}${mix(g)}${mix(b)}`.toUpperCase();
-}
-
 export type SaveState = "idle" | "saving" | "saved" | "offline";
 export type ActiveView = "home" | "editor";
 export type StorageBackendMode = "checking" | "mongodb" | "json" | "browser";
@@ -385,6 +374,7 @@ export interface FarmStoreState {
   defaultTileModalOpen: boolean;
   calculatorsModalOpen: boolean;
   cropCatalogModalOpen: boolean;
+  bedPainterModalOpen: boolean;
   tourOpen: boolean;
   fieldMode: boolean;
   recentIconIds: string[];
@@ -409,6 +399,7 @@ export interface FarmStoreState {
   setDefaultTileModalOpen: (open: boolean) => void;
   setCalculatorsModalOpen: (open: boolean) => void;
   setCropCatalogModalOpen: (open: boolean) => void;
+  setBedPainterModalOpen: (open: boolean) => void;
   setTourOpen: (open: boolean) => void;
   setFieldMode: (enabled: boolean) => void;
   requestFit: () => void;
@@ -422,6 +413,10 @@ export interface FarmStoreState {
   addTileOnEdge: (anchorId: string, edge: EdgeDirection) => void;
   updateTile: (id: string, patch: Partial<Tile>) => void;
   updateTileStyle: (id: string, patch: Partial<TileStyle>) => void;
+  updateTileCellOverrides: (
+    id: string,
+    cellOverrides: Record<string, CellOverride> | undefined
+  ) => void;
   applyCropPresetToTile: (id: string, preset: CropPreset) => void;
   duplicateTile: (id: string) => void;
   deleteTile: (id: string) => void;
@@ -541,6 +536,7 @@ export const useFarmStore = create<FarmStoreState>()(
       defaultTileModalOpen: false,
       calculatorsModalOpen: false,
       cropCatalogModalOpen: false,
+      bedPainterModalOpen: false,
       tourOpen: false,
       fieldMode: false,
       recentIconIds: [
@@ -860,8 +856,14 @@ export const useFarmStore = create<FarmStoreState>()(
         set({ calculatorsModalOpen }),
       setCropCatalogModalOpen: (cropCatalogModalOpen) =>
         set({ cropCatalogModalOpen }),
+      setBedPainterModalOpen: (bedPainterModalOpen) =>
+        set({ bedPainterModalOpen }),
       setTourOpen: (tourOpen) => set({ tourOpen }),
-      setFieldMode: (fieldMode) => set({ fieldMode }),
+      setFieldMode: (fieldMode) =>
+        set((s) => ({
+          fieldMode,
+          bedPainterModalOpen: fieldMode ? false : s.bedPainterModalOpen,
+        })),
       requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
       requestZoomDelta: (delta) =>
         set((s) => ({ zoomRequest: s.zoomRequest + delta })),
@@ -958,6 +960,38 @@ export const useFarmStore = create<FarmStoreState>()(
               ...s.farm,
               tiles: s.farm.tiles.map((t) =>
                 t.id === id ? { ...t, style: { ...t.style, ...stylePatch } } : t
+              ),
+            },
+          };
+        }),
+
+      updateTileCellOverrides: (id, cellOverrides) =>
+        set((s) => {
+          const cleaned =
+            cellOverrides && Object.keys(cellOverrides).length > 0
+              ? cellOverrides
+              : undefined;
+          let nextRecent = s.recentIconIds;
+          if (cleaned) {
+            const addedIcons = new Set<string>();
+            for (const ov of Object.values(cleaned)) {
+              if (ov.kind === "crop" && ov.iconId) {
+                addedIcons.add(ov.iconId);
+              }
+            }
+            if (addedIcons.size > 0) {
+              nextRecent = [
+                ...Array.from(addedIcons),
+                ...s.recentIconIds.filter((r) => !addedIcons.has(r)),
+              ].slice(0, 6);
+            }
+          }
+          return {
+            recentIconIds: nextRecent,
+            farm: {
+              ...s.farm,
+              tiles: s.farm.tiles.map((t) =>
+                t.id === id ? { ...t, cellOverrides: cleaned } : t
               ),
             },
           };

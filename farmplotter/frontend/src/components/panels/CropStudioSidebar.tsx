@@ -3,20 +3,8 @@ import { HexColorPicker } from "react-colorful";
 import { ChevronDown, ChevronUp, Palette } from "lucide-react";
 import { useFarmStore } from "../../store/useFarmStore";
 import { CROP_CATALOG, findCatalogLabelForTile } from "../../data/cropCatalog";
+import { BOTANICAL_SWATCHES } from "../../utils/colorPresets";
 import { getCropIconDataUri } from "../../utils/cropIcons";
-
-const BOTANICAL_SWATCHES = [
-  { name: "Leaf Green", border: "#1F7A4C", fill: "#ECF7F0" },
-  { name: "Fresh Mint", border: "#2E9E63", fill: "#EBF9F1" },
-  { name: "Tomato Red", border: "#E5534B", fill: "#FEECEB" },
-  { name: "Carrot Orange", border: "#ED8936", fill: "#FFF3E8" },
-  { name: "Corn Gold", border: "#D69E2E", fill: "#FEF8E6" },
-  { name: "Eggplant", border: "#805AD5", fill: "#F3EEFC" },
-  { name: "Blueberry", border: "#3B82F6", fill: "#EFF6FF" },
-  { name: "Soil Umber", border: "#8D6E63", fill: "#F5F0EE" },
-  { name: "Rose Berry", border: "#E11D48", fill: "#FFF1F2" },
-  { name: "Sage Slate", border: "#4A6355", fill: "#F1F5F3" },
-];
 
 export function CropStudioSidebar({ mobileDrawer = false }: { mobileDrawer?: boolean } = {}) {
   const selectedTileId = useFarmStore((s) => s.selectedTileId);

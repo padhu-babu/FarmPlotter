@@ -39,6 +39,14 @@ class SubdivisionConfig(BaseModel):
     centerGap: CenterGapConfig = Field(default_factory=CenterGapConfig)
 
 
+class CellOverride(BaseModel):
+    kind: Literal["crop", "void"] = "crop"
+    label: Optional[str] = Field(default=None, max_length=80)
+    fillColor: Optional[str] = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
+    borderColor: Optional[str] = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
+    iconId: Optional[str] = Field(default=None, max_length=100)
+
+
 class TileStyle(BaseModel):
     fillColor: str = Field(default="#ECF7F0", pattern=r"^#[0-9A-Fa-f]{6}$")
     borderColor: str = Field(default="#1F7A4C", pattern=r"^#[0-9A-Fa-f]{6}$")
@@ -65,6 +73,7 @@ class TileModel(BaseModel):
     notes: Optional[str] = Field(default=None, max_length=500)
     subdivision: SubdivisionConfig = Field(default_factory=SubdivisionConfig)
     style: TileStyle = Field(default_factory=TileStyle)
+    cellOverrides: Optional[dict[str, CellOverride]] = None
 
 
 class CropPreset(BaseModel):

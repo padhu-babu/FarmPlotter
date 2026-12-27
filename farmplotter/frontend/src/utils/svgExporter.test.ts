@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { farmLayoutToSVG } from "./svgExporter";
+import { buildCropSummary, farmLayoutToSVG } from "./svgExporter";
 import type { FarmDocument } from "../types/farm";
 
 const sampleFarm: FarmDocument = {
@@ -152,5 +152,35 @@ describe("farmLayoutToSVG", () => {
     expect(svg).not.toContain("Roma Tomatoes");
     expect(svg).not.toContain("Sweet Basil");
     expect(svg).not.toContain("<use ");
+  });
+
+  it("renders per-cell crop overrides, Path/Void exclusions, and split crop legend rows", () => {
+    const mixedFarm: FarmDocument = {
+      ...sampleFarm,
+      tiles: [
+        {
+          ...sampleFarm.tiles[0],
+          cellOverrides: {
+            "0,0": {
+              kind: "crop",
+              label: "Marigold",
+              fillColor: "#FEF8E6",
+              borderColor: "#D69E2E",
+              iconId: "openmoji:blossom",
+            },
+            "1,3": { kind: "void" },
+          },
+        },
+      ],
+    };
+
+    const summary = buildCropSummary(mixedFarm.tiles);
+    expect(summary.find((r) => r.label === "Marigold")?.plantCount).toBe(1);
+    expect(summary.find((r) => r.label === "Roma Tomatoes")?.plantCount).toBe(10);
+
+    const svg = farmLayoutToSVG(mixedFarm, { showCells: true, showLegend: true });
+    expect(svg).toContain("#FEF8E6");
+    expect(svg).toContain("Marigold");
+    expect(svg).toContain("(1 Beds • 11 Plants)");
   });
 });
