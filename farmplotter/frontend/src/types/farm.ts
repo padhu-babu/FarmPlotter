@@ -32,6 +32,14 @@ export interface SubdivisionConfig {
   centerGap: CenterGapConfig;
 }
 
+export interface CellOverride {
+  kind: "crop" | "void";
+  label?: string;
+  fillColor?: string;
+  borderColor?: string;
+  iconId?: string;
+}
+
 export interface TileStyle {
   fillColor: string;
   borderColor: string;
@@ -58,6 +66,7 @@ export interface Tile {
   notes?: string;
   subdivision: SubdivisionConfig;
   style: TileStyle;
+  cellOverrides?: Record<string, CellOverride>;
 }
 
 export interface CropPreset {

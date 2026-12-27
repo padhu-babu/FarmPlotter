@@ -266,3 +266,42 @@ def test_persists_hex_spacing_pattern_and_preserves_legacy_defaults(client):
         == "hex_auto_best"
     )
 
+
+def test_persists_cell_overrides_on_tiles(client):
+    payload = {
+        "name": "Mixed Bed Farm",
+        "defaultUnit": "ft",
+        "tiles": [
+            {
+                "id": "mixed_tile",
+                "x_m": 0.0,
+                "y_m": 0.0,
+                "width_m": 3.048,
+                "height_m": 1.2192,
+                "displayUnit": "ft",
+                "status": "active",
+                "cellOverrides": {
+                    "0,0": {
+                        "kind": "crop",
+                        "label": "Sweet Basil",
+                        "fillColor": "#ECF7F0",
+                        "borderColor": "#1F7A4C",
+                        "iconId": "openmoji:herb",
+                    },
+                    "1,2": {"kind": "void"},
+                },
+            }
+        ],
+    }
+    res_put = client.put("/api/v1/farms/mixed-bed-farm", json=payload)
+    assert res_put.status_code == 200
+    saved_tile = res_put.get_json()["tiles"][0]
+    assert saved_tile["cellOverrides"]["0,0"]["label"] == "Sweet Basil"
+    assert saved_tile["cellOverrides"]["1,2"]["kind"] == "void"
+
+    res_get = client.get("/api/v1/farms/mixed-bed-farm")
+    assert res_get.status_code == 200
+    fetched = res_get.get_json()["tiles"][0]
+    assert fetched["cellOverrides"]["0,0"]["iconId"] == "openmoji:herb"
+    assert fetched["cellOverrides"]["1,2"]["kind"] == "void"
+

@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type Konva from "konva";
 import { Circle, Group, Image as KonvaImage, Line, Rect, Text } from "react-konva";
 import {
+  cellOverrideKey,
   computeSubdivision,
   formatDimension,
   getHexVertices,
 } from "../../utils/geometry";
+import { resolveCellAppearance } from "../../utils/bedPainter";
 import { loadCropIconImage } from "../../utils/cropIcons";
 import type { Tile } from "../../types/farm";
 
@@ -24,6 +26,7 @@ interface TileShapeProps {
   locked?: boolean;
   snapStep_m: number;
   onSelect: () => void;
+  onDoubleClick?: () => void;
   onUpdateGeometry: (id: string, patch: GeometryPatch) => void;
   registerNode: (id: string, node: Konva.Group | null) => void;
 }
@@ -35,6 +38,7 @@ export function TileShape({
   locked = false,
   snapStep_m,
   onSelect,
+  onDoubleClick,
   onUpdateGeometry,
   registerNode,
 }: TileShapeProps) {
@@ -87,6 +91,16 @@ export function TileShape({
         e.cancelBubble = true;
         onSelect();
       }}
+      onDblClick={(e) => {
+        e.cancelBubble = true;
+        onSelect();
+        onDoubleClick?.();
+      }}
+      onDblTap={(e) => {
+        e.cancelBubble = true;
+        onSelect();
+        onDoubleClick?.();
+      }}
       onDragEnd={(e) => {
         const snap = (m: number) =>
           snapStep_m > 0 ? Math.round(m / snapStep_m) * snapStep_m : m;
@@ -135,8 +149,28 @@ export function TileShape({
             const rh = cell.h_m * PIXELS_PER_METER;
             const iconSz = Math.min(22, Math.max(10, Math.min(rw, rh) * 0.45));
 
+            const cellKey = cellOverrideKey(cell.row, cell.col);
+            const app = resolveCellAppearance(cell, tile.cellOverrides, tile.style);
+            const isVoid = app.kind === "void";
+            const cellFill = isVoid
+              ? "#FFFFFF"
+              : app.isOverridden
+                ? app.fillColor
+                : undefined;
+            const cellStroke = isVoid
+              ? "#94A3B8"
+              : app.isOverridden
+                ? app.borderColor
+                : "#1F7A4C";
+            const cellIcon =
+              !isVoid && tile.style.showCellIcons && rw >= 18 && rh >= 18
+                ? app.isOverridden && app.iconId !== (tile.style.iconId || "openmoji:seedling")
+                  ? loadCropIconImage(app.iconId, () => setIconTick((n) => n + 1))
+                  : iconImage
+                : undefined;
+
             return (
-              <Group key={`${cell.row}-${cell.col}`}>
+              <Group key={cellKey}>
                 {cell.isHex ? (
                   <Line
                     points={getHexVertices(
@@ -151,9 +185,10 @@ export function TileShape({
                       cell.hexOrientation ?? "pointy"
                     ).flatMap((p) => [p.x, p.y])}
                     closed
-                    stroke="#1F7A4C"
+                    fill={cellFill}
+                    opacity={isVoid ? 0.65 : app.isOverridden ? 0.92 : 0.34}
+                    stroke={cellStroke}
                     strokeWidth={0.8}
-                    opacity={0.34}
                     dash={[3, 3]}
                     listening={false}
                   />
@@ -163,33 +198,35 @@ export function TileShape({
                     y={ry}
                     width={rw}
                     height={rh}
-                    stroke="#1F7A4C"
+                    fill={cellFill}
+                    stroke={cellStroke}
                     strokeWidth={0.8}
-                    opacity={0.28}
-                    dash={[3, 3]}
+                    opacity={isVoid ? 0.65 : app.isOverridden ? 0.9 : 0.28}
+                    dash={isVoid || !app.isOverridden ? [3, 3] : undefined}
                     listening={false}
                   />
                 )}
-                {tile.style.showCellIcons && iconImage && rw >= 18 && rh >= 18 ? (
-                  <KonvaImage
-                    image={iconImage}
-                    x={cx - iconSz / 2}
-                    y={cy - iconSz / 2}
-                    width={iconSz}
-                    height={iconSz}
-                    listening={false}
-                    opacity={tile.status === "planned" ? 0.65 : 0.95}
-                  />
-                ) : (
-                  <Circle
-                    x={cx}
-                    y={cy}
-                    radius={Math.min(4, Math.max(2, Math.min(rw, rh) * 0.1))}
-                    fill="#1F7A4C"
-                    opacity={0.75}
-                    listening={false}
-                  />
-                )}
+                {!isVoid &&
+                  (tile.style.showCellIcons && cellIcon && rw >= 18 && rh >= 18 ? (
+                    <KonvaImage
+                      image={cellIcon}
+                      x={cx - iconSz / 2}
+                      y={cy - iconSz / 2}
+                      width={iconSz}
+                      height={iconSz}
+                      listening={false}
+                      opacity={tile.status === "planned" ? 0.65 : 0.95}
+                    />
+                  ) : (
+                    <Circle
+                      x={cx}
+                      y={cy}
+                      radius={Math.min(4, Math.max(2, Math.min(rw, rh) * 0.1))}
+                      fill={app.isOverridden ? app.borderColor : "#1F7A4C"}
+                      opacity={0.75}
+                      listening={false}
+                    />
+                  ))}
               </Group>
             );
           })}

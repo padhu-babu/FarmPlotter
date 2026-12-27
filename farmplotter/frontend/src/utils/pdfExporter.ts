@@ -143,9 +143,12 @@ export async function buildFarmPDFDoc(
     if (t.showIcon) {
       iconSpecs.set(`${id}@1`, { id, opacity: 1 });
     }
-    if (t.cells.some((c) => c.cellIconSize !== null)) {
-      const opacity = t.isPlanned ? 0.65 : 1;
-      iconSpecs.set(`${id}@${opacity}`, { id, opacity });
+    const opacity = t.isPlanned ? 0.65 : 1;
+    for (const c of t.cells) {
+      if (c.cellIconSize !== null) {
+        const cellId = c.iconId || id;
+        iconSpecs.set(`${cellId}@${opacity}`, { id: cellId, opacity });
+      }
     }
   }
   await Promise.all(
@@ -230,8 +233,41 @@ export async function buildFarmPDFDoc(
       const cellIconPng = iconMap.get(cellIconCacheKey);
 
       for (const c of tile.cells) {
-        doc.setDrawColor(...cellStrokeRgb);
+        if (c.isVoid) {
+          doc.setFillColor(...WHITE_RGB);
+          doc.setDrawColor(148, 163, 184);
+          doc.setLineWidth(0.2);
+          setDash(doc, [0.8, 0.8]);
+          if (c.isHex) {
+            const pts = getHexVertices(
+              c.cx,
+              c.cy,
+              Math.max(0.4, c.hexRadius ?? Math.min(c.rw, c.rh) * 0.48),
+              c.hexOrientation ?? "pointy"
+            );
+            const deltas: number[][] = [];
+            for (let i = 1; i < pts.length; i++) {
+              deltas.push([pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y]);
+            }
+            doc.lines(deltas, pts[0].x, pts[0].y, [1, 1], "FD", true);
+          } else {
+            doc.rect(c.rx, c.ry, c.rw, c.rh, "FD");
+          }
+          setDash(doc, []);
+          continue;
+        }
+
+        const customFill = c.fillColor
+          ? blendRgb(hexToRgb(c.fillColor), WHITE_RGB, 0.72)
+          : null;
+        const customBorder = c.borderColor ? hexToRgb(c.borderColor) : cellStrokeRgb;
+        doc.setDrawColor(...customBorder);
         doc.setLineWidth(0.2);
+        if (customFill) {
+          doc.setFillColor(...customFill);
+        }
+        const drawStyle = customFill ? "FD" : "S";
+
         if (c.isHex) {
           const pts = getHexVertices(
             c.cx,
@@ -244,24 +280,27 @@ export async function buildFarmPDFDoc(
             deltas.push([pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y]);
           }
           setDash(doc, [0.8, 0.8]);
-          doc.lines(deltas, pts[0].x, pts[0].y, [1, 1], "S", true);
+          doc.lines(deltas, pts[0].x, pts[0].y, [1, 1], drawStyle, true);
           setDash(doc, []);
         } else {
-          doc.rect(c.rx, c.ry, c.rw, c.rh, "S");
+          doc.rect(c.rx, c.ry, c.rw, c.rh, drawStyle);
         }
 
-        if (c.cellIconSize !== null && cellIconPng) {
+        const cIconKey = `${c.iconId || iconKey}@${cellOpacity}`;
+        const cIconPng = iconMap.get(cIconKey) ?? cellIconPng;
+        if (c.cellIconSize !== null && cIconPng) {
           doc.addImage(
-            cellIconPng,
+            cIconPng,
             "PNG",
             c.cx - c.cellIconSize / 2,
             c.cy - c.cellIconSize / 2,
             c.cellIconSize,
             c.cellIconSize,
-            cellIconCacheKey
+            cIconKey
           );
         } else {
-          doc.setFillColor(...dotFillRgb);
+          const cDotRgb = c.borderColor ? hexToRgb(c.borderColor) : dotFillRgb;
+          doc.setFillColor(...cDotRgb);
           doc.circle(c.cx, c.cy, c.dotR, "F");
         }
       }

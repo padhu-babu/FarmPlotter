@@ -7,11 +7,13 @@ import {
   Calculator,
   Check,
   Copy,
+  Grid3X3,
   Link2,
   Sparkles,
   Trash2,
 } from "lucide-react";
 import { getEffectiveDefaultTile, useFarmStore } from "../../store/useFarmStore";
+import { summarizeBedCells } from "../../utils/bedPainter";
 import { InfoTip } from "../common/InfoTip";
 import { NumericInput } from "../common/NumericInput";
 import {
@@ -93,6 +95,8 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
   const duplicateTile = useFarmStore((s) => s.duplicateTile);
   const deleteTile = useFarmStore((s) => s.deleteTile);
   const setCalculatorsModalOpen = useFarmStore((s) => s.setCalculatorsModalOpen);
+  const setBedPainterModalOpen = useFarmStore((s) => s.setBedPainterModalOpen);
+  const fieldMode = useFarmStore((s) => s.fieldMode);
 
   const tile = farm.tiles.find((t) => t.id === selectedTileId) ?? null;
 
@@ -281,6 +285,22 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
             {formatDimension(tile.width_m, u)} × {formatDimension(tile.height_m, u)}
           </span>
         </div>
+
+        <button
+          type="button"
+          disabled={fieldMode}
+          onClick={() => setBedPainterModalOpen(true)}
+          title="Edit rows, columns, freehand mix, or carve shape (Shortcut: E / Double-click)"
+          className="w-full inline-flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-[#D1E7D8] hover:border-[#1F7A4C] text-xs font-semibold text-[#14261C] cursor-pointer transition-colors disabled:opacity-50 disabled:pointer-events-none"
+        >
+          <span className="inline-flex items-center gap-1.5 text-[#1F7A4C]">
+            <Grid3X3 className="w-3.5 h-3.5" />
+            Edit Bed Grid &amp; Mix
+          </span>
+          <span className="text-[10px] font-medium text-[#4A6355] bg-[#EFF4F1] px-1.5 py-0.5 rounded">
+            E / 2×Click
+          </span>
+        </button>
 
         <div className="grid grid-cols-2 gap-0.5 bg-[#EFF4F1] border border-[#E2ECE6] rounded-lg p-0.5">
           <button
@@ -806,6 +826,27 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
                   </>
                 )}
               </div>
+              {tile.cellOverrides && Object.keys(tile.cellOverrides).length > 0 && (
+                <div className="flex flex-wrap gap-1 pt-1">
+                  {summarizeBedCells(sub.cells, tile.cellOverrides, tile.style).map(
+                    (g) => (
+                      <span
+                        key={g.groupKey}
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/90 border border-[#D1E7D8] text-[10px] font-medium text-[#14261C]"
+                      >
+                        <span
+                          className="w-2 h-2 rounded-xs border shrink-0"
+                          style={{
+                            backgroundColor: g.fillColor,
+                            borderColor: g.borderColor,
+                          }}
+                        />
+                        {g.label}: {g.count}
+                      </span>
+                    )
+                  )}
+                </div>
+              )}
             </div>
           );
         })()}

@@ -277,4 +277,30 @@ describe("buildFarmPDFDoc", () => {
     expect(rawPdf).toContain("Crop Legend & Schedule on Page 2");
     expect(rawPdf).toContain("Crop Legend & Planting Schedule");
   });
+
+  it("exports mixed-crop and Path/Void cell overrides to PDF and Page 2 legend", async () => {
+    const mixedFarm: FarmDocument = {
+      ...testFarm,
+      tiles: [
+        {
+          ...testFarm.tiles[0],
+          cellOverrides: {
+            "0,0": {
+              kind: "crop",
+              label: "Marigold",
+              fillColor: "#FEF8E6",
+              borderColor: "#D69E2E",
+              iconId: "openmoji:blossom",
+            },
+            "0,1": { kind: "void" },
+          },
+        },
+      ],
+    };
+    const doc = await buildFarmPDFDoc(mixedFarm, { showCells: true, showTable: true });
+    expect(doc.getNumberOfPages()).toBe(2);
+    const rawPdf = doc.output();
+    expect(rawPdf).toContain("Marigold");
+    expect(rawPdf).toContain("Total Plants: 31");
+  });
 });

@@ -45,10 +45,15 @@ export function farmLayoutToSVG(
     .join("\n    ");
 
   const iconSymbolIds = new Map<string, string>();
+  const ensureSymbol = (iconKey: string) => {
+    if (!iconSymbolIds.has(iconKey)) {
+      iconSymbolIds.set(iconKey, `crop-icon-${iconSymbolIds.size}`);
+    }
+  };
   for (const tile of layout.tiles) {
-    const key = tile.iconId || "openmoji:seedling";
-    if (!iconSymbolIds.has(key)) {
-      iconSymbolIds.set(key, `crop-icon-${iconSymbolIds.size}`);
+    ensureSymbol(tile.iconId || "openmoji:seedling");
+    for (const c of tile.cells) {
+      if (c.iconId) ensureSymbol(c.iconId);
     }
   }
   const iconSymbolDefs = Array.from(iconSymbolIds.entries())
@@ -65,6 +70,13 @@ export function farmLayoutToSVG(
       const cellIconOpacity = tile.isPlanned ? ' opacity="0.65"' : "";
       const cellsSvg = tile.cells
         .map((c) => {
+          const strokeColor = c.isVoid ? "#94A3B8" : c.borderColor || "#1F7A4C";
+          const fillAttr = c.isVoid
+            ? 'fill="#FFFFFF" fill-opacity="0.78"'
+            : c.fillColor
+              ? `fill="${c.fillColor}" fill-opacity="0.88"`
+              : 'fill="none"';
+          const outlineDash = c.isVoid ? 'stroke-dasharray="0.8,0.8"' : "";
           const outlineSvg = c.isHex
             ? `<polygon points="${getHexVertices(
                 c.cx,
@@ -73,19 +85,29 @@ export function farmLayoutToSVG(
                 c.hexOrientation ?? "pointy"
               )
                 .map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`)
-                .join(" ")}" fill="none" stroke="#1F7A4C" stroke-opacity="0.34" stroke-width="0.2" stroke-dasharray="0.8,0.8"/>`
-            : `<rect x="${c.rx.toFixed(2)}" y="${c.ry.toFixed(2)}" width="${c.rw.toFixed(2)}" height="${c.rh.toFixed(2)}" fill="none" stroke="#1F7A4C" stroke-opacity="0.28" stroke-width="0.2"/>`;
+                .join(" ")}" ${fillAttr} stroke="${strokeColor}" stroke-opacity="${
+                c.isVoid ? "0.5" : c.borderColor ? "0.55" : "0.34"
+              }" stroke-width="0.2" stroke-dasharray="0.8,0.8"/>`
+            : `<rect x="${c.rx.toFixed(2)}" y="${c.ry.toFixed(2)}" width="${c.rw.toFixed(2)}" height="${c.rh.toFixed(2)}" ${fillAttr} stroke="${strokeColor}" stroke-opacity="${
+                c.isVoid ? "0.5" : c.borderColor ? "0.55" : "0.28"
+              }" stroke-width="0.2" ${outlineDash}/>`;
+          if (c.isVoid) {
+            return outlineSvg;
+          }
+          const cellSymId = c.iconId ? iconSymbolIds.get(c.iconId) ?? iconSymId : iconSymId;
           if (c.cellIconSize !== null) {
             const ix = c.cx - c.cellIconSize / 2;
             const iy = c.cy - c.cellIconSize / 2;
             return (
               outlineSvg +
-              `<use href="#${iconSymId}" x="${ix.toFixed(2)}" y="${iy.toFixed(2)}" width="${c.cellIconSize.toFixed(2)}" height="${c.cellIconSize.toFixed(2)}"${cellIconOpacity}/>`
+              `<use href="#${cellSymId}" x="${ix.toFixed(2)}" y="${iy.toFixed(2)}" width="${c.cellIconSize.toFixed(2)}" height="${c.cellIconSize.toFixed(2)}"${cellIconOpacity}/>`
             );
           }
           return (
             outlineSvg +
-            `<circle cx="${c.cx.toFixed(2)}" cy="${c.cy.toFixed(2)}" r="${c.dotR.toFixed(2)}" fill="#1F7A4C" fill-opacity="0.85"/>`
+            `<circle cx="${c.cx.toFixed(2)}" cy="${c.cy.toFixed(2)}" r="${c.dotR.toFixed(2)}" fill="${
+              c.borderColor || "#1F7A4C"
+            }" fill-opacity="0.85"/>`
           );
         })
         .join("");

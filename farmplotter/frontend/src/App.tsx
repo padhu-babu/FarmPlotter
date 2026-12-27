@@ -16,6 +16,7 @@ import { ExportModal } from "./components/modals/ExportModal";
 import { DefaultTileModal } from "./components/modals/DefaultTileModal";
 import { BedCalculatorsModal } from "./components/modals/BedCalculatorsModal";
 import { CropCatalogModal } from "./components/modals/CropCatalogModal";
+import { BedGridPainterModal } from "./components/modals/BedGridPainterModal";
 import { FarmlandsHome } from "./components/home/FarmlandsHome";
 import { FeatureTour } from "./components/tour/FeatureTour";
 import { useFarmStore } from "./store/useFarmStore";
@@ -38,6 +39,8 @@ export function App() {
   const defaultTileModalOpen = useFarmStore((s) => s.defaultTileModalOpen);
   const calculatorsModalOpen = useFarmStore((s) => s.calculatorsModalOpen);
   const cropCatalogModalOpen = useFarmStore((s) => s.cropCatalogModalOpen);
+  const bedPainterModalOpen = useFarmStore((s) => s.bedPainterModalOpen);
+  const setBedPainterModalOpen = useFarmStore((s) => s.setBedPainterModalOpen);
   const fieldMode = useFarmStore((s) => s.fieldMode);
   const tourOpen = useFarmStore((s) => s.tourOpen);
   const updateTile = useFarmStore((s) => s.updateTile);
@@ -63,6 +66,7 @@ export function App() {
         defaultTileModalOpen ||
         calculatorsModalOpen ||
         cropCatalogModalOpen ||
+        bedPainterModalOpen ||
         tourOpen
       ) {
         return;
@@ -102,6 +106,12 @@ export function App() {
         return;
       }
 
+      if (e.key === "Enter" || e.key.toLowerCase() === "e") {
+        e.preventDefault();
+        setBedPainterModalOpen(true);
+        return;
+      }
+
       const step = toMeters(e.shiftKey ? 1 : 0.25, tile.displayUnit);
       if (e.key === "ArrowLeft") {
         e.preventDefault();
@@ -126,6 +136,8 @@ export function App() {
     defaultTileModalOpen,
     calculatorsModalOpen,
     cropCatalogModalOpen,
+    bedPainterModalOpen,
+    setBedPainterModalOpen,
     fieldMode,
     tourOpen,
     farm.tiles,
@@ -307,6 +319,7 @@ export function App() {
         <DefaultTileModal />
         <BedCalculatorsModal />
         <CropCatalogModal />
+        <BedGridPainterModal />
         <FeatureTour />
       </div>
 

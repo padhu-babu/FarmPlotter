@@ -265,6 +265,28 @@ function computeHexLattice(
   };
 }
 
+export function cellOverrideKey(row: number, col: number): string {
+  return `${row},${col}`;
+}
+
+function withOverrideCounts(
+  result: SubdivisionResult,
+  cellOverrides?: Tile["cellOverrides"]
+): SubdivisionResult {
+  if (!cellOverrides) return result;
+  let voidCount = 0;
+  for (const cell of result.cells) {
+    if (cellOverrides[cellOverrideKey(cell.row, cell.col)]?.kind === "void") {
+      voidCount += 1;
+    }
+  }
+  if (voidCount === 0) return result;
+  return {
+    ...result,
+    cellCount: Math.max(0, result.cells.length - voidCount),
+  };
+}
+
 export function computeSubdivision(tile: Tile): SubdivisionResult {
   const { width_m, height_m, subdivision } = tile;
 
@@ -292,16 +314,19 @@ export function computeSubdivision(tile: Tile): SubdivisionResult {
         });
       }
     }
-    return {
-      rows,
-      cols,
-      cellCount: rows * cols,
-      remainderX_m: 0,
-      remainderY_m: 0,
-      offsetX_m: 0,
-      offsetY_m: 0,
-      cells,
-    };
+    return withOverrideCounts(
+      {
+        rows,
+        cols,
+        cellCount: rows * cols,
+        remainderX_m: 0,
+        remainderY_m: 0,
+        offsetX_m: 0,
+        offsetY_m: 0,
+        cells,
+      },
+      tile.cellOverrides
+    );
   }
 
   const {
@@ -345,16 +370,19 @@ export function computeSubdivision(tile: Tile): SubdivisionResult {
   );
 
   if (pattern === "square") {
-    return {
-      ...sqResult,
-      spacingComparison: {
-        squareCount: sqResult.cellCount,
-        hexHorizontalCount: hexH.cellCount,
-        hexVerticalCount: hexV.cellCount,
-        chosenPattern: "square",
-        gainPct: 0,
+    return withOverrideCounts(
+      {
+        ...sqResult,
+        spacingComparison: {
+          squareCount: sqResult.cellCount,
+          hexHorizontalCount: hexH.cellCount,
+          hexVerticalCount: hexV.cellCount,
+          chosenPattern: "square",
+          gainPct: 0,
+        },
       },
-    };
+      tile.cellOverrides
+    );
   }
 
   // Hexagonal staggered packing uses uniform plant-to-plant distance S (gapX_m)
@@ -408,16 +436,19 @@ export function computeSubdivision(tile: Tile): SubdivisionResult {
         )
       : 0;
 
-  return {
-    ...chosenResult,
-    spacingComparison: {
-      squareCount: sqHexRef.cellCount,
-      hexHorizontalCount: hexH.cellCount,
-      hexVerticalCount: hexV.cellCount,
-      chosenPattern,
-      gainPct,
+  return withOverrideCounts(
+    {
+      ...chosenResult,
+      spacingComparison: {
+        squareCount: sqHexRef.cellCount,
+        hexHorizontalCount: hexH.cellCount,
+        hexVerticalCount: hexV.cellCount,
+        chosenPattern,
+        gainPct,
+      },
     },
-  };
+    tile.cellOverrides
+  );
 }
 
 export function snapTileToEdge(
