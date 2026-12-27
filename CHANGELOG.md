@@ -2,6 +2,14 @@
 
 All notable changes to **FarmPlotter** are documented in this file.
 
+## [v1.6.0] - 2026-12-27
+
+### Added
+- **Bed Grid Painter Modal:** Zoomed interactive bed editor supporting `R1..Rn` / `C1..Cn` strip clicks (with `Shift+Click` range fill), freehand mouse & touch drag painting, `Shift+Click` rectangular box fill, and both square and staggered hexagonal layouts.
+- **Non-Rectangular Beds via `Path / Void`:** Carve L-shapes, corners, aisles, or risers inside any single bed (`X` key or `Alt+Click` / right-click), automatically excluding void spaces from plant counts and export schedules.
+- **In-Modal Crop Curating, Starters & Shortcuts:** Dynamically curated quick-crop chips from the active farm, inline searchable 1,036-crop catalog picker, stamp color swatches, 1-click starters (`Row Strips`, `Border Ring`, `Checker`, `L-Shape Bed`), bulk crop-group `Replace →`, atomic `Undo`, and keyboard triggers (`Double-click`, `E`/`Enter`, `B`/`R`/`C`/`X`, `Cmd/Ctrl+Z`, `Cmd/Ctrl+Enter`).
+- **Mixed-Bed Rendering & Persistence:** Per-cell colors, icons, carved voids, and split crop summaries across the Konva canvas, Tile Inspector pills, Vector SVG, Browser Print, Vector PDF, and backend `TileModel.cellOverrides` validation.
+
 ## [v1.5.0] - 2026-12-12
 
 ### Added
