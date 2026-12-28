@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Compass, X } from "lucide-react";
 import { useFarmStore } from "../../store/useFarmStore";
 
@@ -6,6 +6,8 @@ interface TourStep {
   title: string;
   description: string;
   selector?: string;
+  fallbackSelector?: string;
+  openBedPainter?: boolean;
 }
 
 const HOME_TOUR_STEPS: TourStep[] = [
@@ -61,6 +63,14 @@ const EDITOR_TOUR_STEPS: TourStep[] = [
     selector: '[data-tour="tile-inspector"]',
   },
   {
+    title: "Bed Grid Painter (Rows, Freehand & L-Shapes)",
+    description:
+      "Open anytime via Double-click, E, or Edit Bed Grid & Mix. Click R/C headers to swap full rows or columns, drag freehand across square/hex cells, use 1-click companion starters, or carve Path / Void cutouts (X or Alt+Click).",
+    selector: '[data-tour="bed-grid-modal-grid"]',
+    fallbackSelector: '[data-tour="bed-grid-painter"]',
+    openBedPainter: true,
+  },
+  {
     title: "Export & Print Blueprints",
     description:
       "Preview and download print-ready multi-page Vector PDFs (with scale bar, North arrow, cell icons/hexagons, optional hidden labels, and colored legend schedule), Vector SVG, High-Res PNG, or Browser Print.",
@@ -79,9 +89,18 @@ export function FeatureTour() {
   const tourOpen = useFarmStore((s) => s.tourOpen);
   const setTourOpen = useFarmStore((s) => s.setTourOpen);
   const activeView = useFarmStore((s) => s.activeView);
+  const tiles = useFarmStore((s) => s.farm.tiles);
+  const selectedTileId = useFarmStore((s) => s.selectedTileId);
+  const selectTile = useFarmStore((s) => s.selectTile);
+  const bedPainterModalOpen = useFarmStore((s) => s.bedPainterModalOpen);
+  const setBedPainterModalOpen = useFarmStore((s) => s.setBedPainterModalOpen);
 
   const [stepIndex, setStepIndex] = useState(0);
   const [rect, setRect] = useState<SpotlightRect | null>(null);
+  const openedPainterForTourRef = useRef(false);
+  const prevSelectionForTourRef = useRef<string | null | undefined>(undefined);
+  const selectedTileIdRef = useRef(selectedTileId);
+  selectedTileIdRef.current = selectedTileId;
 
   const steps = activeView === "home" ? HOME_TOUR_STEPS : EDITOR_TOUR_STEPS;
   const currentStep = steps[Math.min(stepIndex, steps.length - 1)];
@@ -90,6 +109,36 @@ export function FeatureTour() {
     setStepIndex(0);
   }, [activeView, tourOpen]);
 
+  // Open Bed Grid Painter modal live when its tour step is active, and restore cleanly on exit
+  useEffect(() => {
+    const wantsModal =
+      tourOpen &&
+      activeView === "editor" &&
+      Boolean(currentStep?.openBedPainter) &&
+      tiles.length > 0;
+
+    if (wantsModal) {
+      if (!selectedTileIdRef.current) {
+        prevSelectionForTourRef.current = null;
+        selectTile(tiles[0].id);
+      } else {
+        prevSelectionForTourRef.current = undefined;
+      }
+      setBedPainterModalOpen(true);
+      openedPainterForTourRef.current = true;
+      return;
+    }
+
+    if (openedPainterForTourRef.current) {
+      setBedPainterModalOpen(false);
+      openedPainterForTourRef.current = false;
+      if (prevSelectionForTourRef.current !== undefined) {
+        selectTile(prevSelectionForTourRef.current);
+        prevSelectionForTourRef.current = undefined;
+      }
+    }
+  }, [tourOpen, activeView, currentStep, tiles, selectTile, setBedPainterModalOpen]);
+
   useEffect(() => {
     if (!tourOpen || !currentStep?.selector) {
       setRect(null);
@@ -97,13 +146,16 @@ export function FeatureTour() {
     }
 
     const updateRect = () => {
-      const candidates = Array.from(
-        document.querySelectorAll(currentStep.selector!)
-      );
-      const visibleEl = candidates.find((el) => {
-        const r = el.getBoundingClientRect();
-        return r.width > 0 && r.height > 0;
-      });
+      const findVisible = (sel?: string) => {
+        if (!sel) return undefined;
+        return Array.from(document.querySelectorAll(sel)).find((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
+        });
+      };
+      const visibleEl =
+        findVisible(currentStep.selector) ??
+        findVisible(currentStep.fallbackSelector);
       if (!visibleEl) {
         setRect(null);
         return;
@@ -118,9 +170,21 @@ export function FeatureTour() {
     };
 
     updateRect();
+    const rafId = requestAnimationFrame(updateRect);
     window.addEventListener("resize", updateRect);
-    return () => window.removeEventListener("resize", updateRect);
-  }, [tourOpen, currentStep]);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", updateRect);
+    };
+  }, [tourOpen, currentStep, tiles.length, bedPainterModalOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (openedPainterForTourRef.current) {
+        setBedPainterModalOpen(false);
+      }
+    };
+  }, [setBedPainterModalOpen]);
 
   useEffect(() => {
     if (!tourOpen) return;
@@ -157,14 +221,24 @@ export function FeatureTour() {
     const cardH = 220;
 
     let top = rect.top + rect.height + 12;
+    let left = rect.left;
     if (top + cardH > vh - 16) {
-      top = Math.max(12, rect.top - cardH - 12);
-    }
-    if (top + cardH > vh - 16) {
-      top = Math.max(12, (vh - cardH) / 2);
+      const aboveTop = rect.top - cardH - 12;
+      if (aboveTop >= 12) {
+        top = aboveTop;
+      } else if (rect.left + rect.width + cardW + 24 <= vw) {
+        // Place neatly beside tall left targets (such as Bed Grid Painter zoomed canvas)
+        left = rect.left + rect.width + 16;
+        top = Math.max(16, Math.min(vh - cardH - 16, rect.top + 16));
+      } else if (rect.left - cardW - 24 >= 12) {
+        // Place neatly beside tall right targets (such as Right Inspector)
+        left = rect.left - cardW - 16;
+        top = Math.max(16, Math.min(vh - cardH - 16, rect.top + 16));
+      } else {
+        top = Math.max(12, (vh - cardH) / 2);
+      }
     }
 
-    let left = rect.left;
     if (left + cardW > vw - 12) {
       left = Math.max(12, vw - cardW - 12);
     }

@@ -288,6 +288,7 @@ export function TileInspector({ mobileDrawer = false }: { mobileDrawer?: boolean
 
         <button
           type="button"
+          data-tour="bed-grid-painter"
           disabled={fieldMode}
           onClick={() => setBedPainterModalOpen(true)}
           title="Edit rows, columns, freehand mix, or carve shape (Shortcut: E / Double-click)"

@@ -2,6 +2,12 @@
 
 All notable changes to **FarmPlotter** are documented in this file.
 
+## [v1.6.1] - 2026-12-28
+
+### Improved
+- **Live Bed Grid Painter Tour Step:** Added a dedicated Workspace Editor Feature Tour step (`Step 6`) that opens the live **Bed Grid Painter** modal, spotlights its zoomed matrix (`data-tour="bed-grid-modal-grid"`), positions the tour card cleanly beside the grid, and cleanly restores modal/selection state on exit.
+- **Refreshed Documentation & Screenshots:** Updated `README.md`, `docs/user-guide.md`, `docs/architecture.md`, `docs/agronomy-and-field-guide.md`, and live `docs/images/*` screenshots for Design Language A, the 3-Tab Inspector, 1,036-crop catalog, agronomic calculators, and Bed Grid Painter.
+
 ## [v1.6.0] - 2026-12-27
 
 ### Added
