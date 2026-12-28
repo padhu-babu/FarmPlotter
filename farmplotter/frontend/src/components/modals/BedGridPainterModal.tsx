@@ -45,6 +45,7 @@ const QUICK_RESET_STAMP: PaintStamp = { kind: "reset" };
 export function BedGridPainterModal() {
   const open = useFarmStore((s) => s.bedPainterModalOpen);
   const setOpen = useFarmStore((s) => s.setBedPainterModalOpen);
+  const tourOpen = useFarmStore((s) => s.tourOpen);
   const farm = useFarmStore((s) => s.farm);
   const selectedTileId = useFarmStore((s) => s.selectedTileId);
   const updateTileCellOverrides = useFarmStore((s) => s.updateTileCellOverrides);
@@ -158,7 +159,7 @@ export function BedGridPainterModal() {
 
   // Modal keyboard shortcuts: B/R/C scope, X carve, Cmd/Ctrl+Z draft undo, Cmd/Ctrl+Enter apply, Esc close
   useEffect(() => {
-    if (!open) return;
+    if (!open || tourOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -201,7 +202,7 @@ export function BedGridPainterModal() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, setOpen, handleApply, handleDraftUndo]);
+  }, [open, tourOpen, setOpen, handleApply, handleDraftUndo]);
 
   const mixGroups = useMemo(() => {
     if (!tile || !sub) return [];
@@ -469,6 +470,7 @@ export function BedGridPainterModal() {
         <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 lg:grid-cols-[1.4fr_1fr]">
           {/* Left Zoomed Matrix Canvas */}
           <div
+            data-tour="bed-grid-modal-grid"
             className="p-3 sm:p-5 bg-[#F8FBF9] border-b lg:border-b-0 lg:border-r border-[#E2ECE6] flex flex-col items-center justify-center gap-2.5"
             onContextMenu={(e) => e.preventDefault()}
           >
