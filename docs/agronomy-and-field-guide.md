@@ -6,7 +6,7 @@ This guide explains the Phase 2A agronomic planning tools in **FarmPlotter** in 
 
 ## 1. Hexagonal Packing & Auto-Best Spacing
 
-In **Tile Inspector -> Subdivision -> Center Gap**, you can switch **Spacing Pattern** between four options:
+In **Bed Layout Inspector -> Spacing -> Plant Spacing**, you can switch **Spacing Pattern** between four options:
 
 | Pattern | How Plants Are Placed | Cell Outline Drawn | Best Used When |
 | :--- | :--- | :--- | :--- |
